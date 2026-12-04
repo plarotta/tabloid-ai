@@ -58,7 +58,17 @@ class ProgressLog:
 			pass
 
 	def plan(self, stages: list[str], paper: str | None = None) -> None:
-		self._write("plan", stages=stages, paper=paper, pid=os.getpid())
+		from .version import pipeline_version
+
+		v = pipeline_version()
+		self._write(
+			"plan",
+			stages=stages,
+			paper=paper,
+			pid=os.getpid(),
+			pipeline_version=v["version"],
+			git_commit=v["commit"],
+		)
 
 	def start(self, stage: str) -> None:
 		self._write("start", stage=stage)

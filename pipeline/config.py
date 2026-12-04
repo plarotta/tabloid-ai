@@ -304,6 +304,11 @@ class StorageConfig(StrictModel):
 			"*.tmp",
 		]
 	)
+	# Figures of papers that lost in ranking: ~58 MB of a ~116 MB run, and
+	# nothing after Stage 4 reads them. Off by default once rank.json exists,
+	# which keeps the finalists', the substitutes' and any featured paper's
+	# figures (D55). A run that stopped before rank uploads them all.
+	archive_losing_figures: bool = False
 
 
 class Config(StrictModel):

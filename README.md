@@ -29,7 +29,7 @@ length and pace work of D34/D35, measured on a finished file. It cost **$2.97**
 over a 2,180-paper catch-up window, most of it Stage 2.
 
 Episodes are numbered: YouTube titles read `ML Papers of the Day Ep. N: <title>`,
-with `N` tracked in `state.json` beside the window marker and advanced by the same
+with `N` tracked in the shared state (below) beside the window marker and advanced by the same
 packaged run (D38).
 
 | Stage | Status | Validated against |
@@ -168,7 +168,7 @@ of slack before Stage 10's noon publish slot, which absorbs Actions' cron drift.
 
 ### The fetch window
 
-`state.json` records where the last successful run stopped, so the next one does
+The shared state records where the last successful run stopped, so the next one does
 not re-cover the same papers — without it, a Tue/Thu cadence against the 4-day
 fallback window would let one paper headline two consecutive episodes.
 
@@ -183,8 +183,19 @@ Getting that wrong is expensive rather than merely untidy: the 2026-08-19 episod
 went unrecorded under the old rule, and the next window opened at **14 days and
 3,000 papers** — the `max_papers` cap — instead of 8 days and ~2,400 (D38).
 
-In Actions it persists through the cache; a cache miss falls back to the 4-day
-window, which overlaps rather than breaks (D25).
+**Where it lives (D55).** With `DATABASE_URL` set, the window marker, the next
+episode number and the covered-papers ledger live in the run database, so a
+laptop, a cloud session and Actions all share one record. If that database is
+unreachable the run stops at fetch, before any spend, rather than trusting a
+stale local file. Without `DATABASE_URL` they live in a gitignored `state.json`
+(`TABLOID_STATE=file` forces this).
+
+```bash
+pipeline state show                  # what the next run will use, and where
+pipeline state import                # fold ./state.json + the catalogue into the DB
+pipeline state import --file old.json --dry-run
+pipeline state set --episode 3       # correct by hand
+```
 
 ## Run storage
 
@@ -193,7 +204,8 @@ in git. With credentials set (see `.env.example`), every `pipeline run` also
 copies its run out (D53):
 
 - **Files** to a Cloudflare R2 bucket at `runs/<id>/<path>` (free up to 10 GB,
-  ~85 runs). The render's scratch frames are left out.
+  ~180 runs at ~55 MB each). The render's scratch frames, and the figures of
+  papers that lost in ranking, are left out (D55).
 - **A queryable catalogue** to Postgres (Neon or Supabase free tier): runs,
   per-stage status and cost, every billed call, shortlisted and featured
   papers, and the archive's file list. Try `SELECT * FROM run_summary`.
@@ -204,6 +216,10 @@ pipeline sync --run 2026-12-04    # back-fill or retry one run (idempotent)
 pipeline pull --run 2026-12-04    # restore an archived run to runs/
 pipeline pull --run 2026-12-04 --only output/
 ```
+
+Each run also records the pipeline version that made it (`git describe`, e.g.
+`v1.0.0-3-gabc1234`) in `runs.pipeline_version`. How to cut a version tag:
+[docs/RELEASING.md](docs/RELEASING.md).
 
 Without credentials nothing changes: runs stay local and each backend logs one
 warning. Install with the `storage` extra (`uv pip install -e '.[storage]'`).

@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from ..config import Config
 from ..paths import RunPaths
-from .blobs import BlobStore, PushResult, StorageNotConfigured
+from .blobs import BlobStore, PushResult, StorageNotConfigured, losing_figure_excludes
 
 log = logging.getLogger(__name__)
 
@@ -177,8 +177,11 @@ class RunStorage:
 		blobs = self.blobs()
 		if blobs is None:
 			return "skipped", None
+		exclude = list(self.config.storage.exclude)
+		if not self.config.storage.archive_losing_figures:
+			exclude += losing_figure_excludes(self.paths.root)
 		try:
-			result = blobs.push(self.paths.run_id, self.paths.root, self.config.storage.exclude)
+			result = blobs.push(self.paths.run_id, self.paths.root, exclude)
 			return "ok", result
 		except Exception as e:
 			log.warning("Run archive upload failed (%s). `pipeline sync` will retry.", e)
