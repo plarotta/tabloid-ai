@@ -57,3 +57,32 @@ Measured on a 4-vCPU cloud container, no GPU, Blender 5.3.0, EEVEE, 16 samples:
 | scene build | 0.16s |
 
 A 4-minute episode is ~7,200 frames: ~62 hours on that CPU. Rendering needs a GPU.
+
+Measured on a rented RunPod RTX 3090 (community cloud, $0.22/hr, driver
+550.163.01), same scene, 1080p, EEVEE, 16 samples, `blender_gpu_probe.sh`:
+
+| | run 1 | run 2 |
+|---|---|---|
+| steady frame | **0.215s** | **0.233s** |
+| first frame (shader compile) | 7.9s | 8.3s |
+| whole 9.55s clip (286 frames) | 69s | 75s |
+| frames in file | 286 of 286 | 286 of 286 |
+| file duration | 9.533s | 9.533s |
+
+**Duration accuracy:** 286 frames is `round(9.55 x 30)`, so the file is 17ms
+short of the narration, half a frame; the same as the manim spike, and D20's
+sync-by-construction holds.
+
+**Per episode:** a 4-minute episode is ~7,200 frames, ~28 minutes of rendering
+on a 3090 plus ~8s of shader compile per scene process and ~3 minutes of
+install on a fresh pod: about **$0.13 at $0.22/hr**. Pod spend for this spike,
+including two restarts: $0.04 by account balance.
+
+**Not measured:** Cycles. On that host OptiX refused the 550 driver and the run
+fell back to the CPU, so it was stopped. EEVEE is the engine for this look.
+
+**Gotchas found:** software EEVEE (llvmpipe) segfaulted after 31 frames of the
+full clip on the CPU box, so CPU is for stills only; ffmpeg must get `-nostdin`
+or it eats a piped script; fonts must be installed on the render box or text
+falls back to Blender's built-in face; the panel dim is mixed in linear light,
+so 0.9 still reads mid-grey and needs ~0.97 to read as dark.
