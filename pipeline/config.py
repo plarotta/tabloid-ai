@@ -286,6 +286,10 @@ class StorageConfig(StrictModel):
 	# Record runs, stages, calls, papers and archived files in Postgres. Needs
 	# DATABASE_URL.
 	database: bool = True
+	# Seconds between catalogue refreshes while a stage runs, so the live run
+	# dashboard shows calls and spend mid-stage. 0 records only as each stage
+	# starts and ends. Each refresh rewrites the run's rows (a few hundred).
+	live_interval_s: float = Field(default=30.0, ge=0)
 	# Objects land at <prefix>/<run_id>/<path inside the run dir>.
 	prefix: str = "runs"
 	# Run-relative paths left out of the archive (fnmatch, `*` crosses `/`).

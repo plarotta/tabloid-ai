@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import threading
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from ..config import Config
@@ -57,6 +59,9 @@ class RunStorage:
 		# Set once a backend is found missing or broken, so a ten-stage run
 		# warns once rather than ten times.
 		self._disabled: dict[str, str] = {}
+		# record() runs on the stage's heartbeat thread as well as the main one,
+		# and neither database transport is safe to share without it.
+		self._lock = threading.Lock()
 
 	# --- backends ------------------------------------------------------------
 
@@ -109,6 +114,10 @@ class RunStorage:
 		"""Write this run's rows to the database. Returns off|skipped|ok|error."""
 		if not self.want_database:
 			return "off"
+		with self._lock:
+			return self._record(status=status, message=message, last_stage=last_stage, push=push)
+
+	def _record(self, *, status, message, last_stage, push) -> str:
 		conn = self.conn()
 		if conn is None:
 			return "skipped"
@@ -130,6 +139,37 @@ class RunStorage:
 		except Exception as e:
 			log.warning("Run database write failed (%s). `pipeline sync` will retry.", e)
 			return "error"
+
+	@contextlib.contextmanager
+	def live(self, stage: str) -> Iterator[None]:
+		"""Keep the catalogue current while one stage runs.
+
+		Records the run as the stage starts, then again every
+		`storage.live_interval_s` seconds from a background thread, so the run
+		dashboard sees calls and spend mid-stage (render alone takes ~20 min).
+		Off when the database is, or when the interval is 0. Never raises.
+		"""
+		interval = self.config.storage.live_interval_s
+		if not self.want_database or self.conn() is None:
+			yield
+			return
+		self.record(status="running", last_stage=stage)
+		if interval <= 0:
+			yield
+			return
+		stop = threading.Event()
+
+		def beat() -> None:
+			while not stop.wait(interval):
+				self.record(status="running", last_stage=stage)
+
+		thread = threading.Thread(target=beat, name=f"live-{stage}", daemon=True)
+		thread.start()
+		try:
+			yield
+		finally:
+			stop.set()
+			thread.join(timeout=30)
 
 	def push(self) -> tuple[str, PushResult | None]:
 		if not self.want_archive:

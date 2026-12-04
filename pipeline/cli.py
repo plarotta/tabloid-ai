@@ -9,6 +9,7 @@ pipeline youtube-auth             # one-time OAuth, prints a refresh token
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from rich.table import Table
 from .config import load_config
 from .llm import MissingAPIKey
 from .llm.cost import BudgetExceeded, CostTracker, Pricing
+from .monitor import ProgressLog, snapshot, write_rows
 from .paths import STAGE_ORDER, RunPaths, new_run_id, read_json, write_json
 from .stage import StageContext, StageError
 from .stages import (
@@ -151,40 +153,57 @@ def run(
 		raise typer.Exit(1)
 
 	storage = _storage(ctx)
+	progress = ProgressLog(ctx.paths)
+	progress.plan(planned, paper=paper)
+	storage.record(status="running")
 	name = planned[0]
 	try:
 		for name in planned:
 			stage = STAGES[name](ctx)
 			console.rule(f"[bold cyan]{name}")
-			stage.run()
-			# Cheap (a few hundred rows), so the catalogue follows the run stage by
-			# stage. Files go up once, at the end.
+			progress.start(name)
+			# The catalogue follows the run live: a row as the stage starts, a
+			# refresh every storage.live_interval_s while it runs (calls and cost so
+			# far), and one as it ends. Files go up once, at the end.
+			with storage.live(name):
+				stage.run()
+			progress.done(name)
 			storage.record(status="running", last_stage=name)
 	except BudgetExceeded as e:
+		progress.failed(name, str(e), reason="budget")
+		progress.stopped("budget", str(e))
 		console.print(f"[red bold]Budget exceeded:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		_sync(storage, "budget", str(e), name)
 		raise typer.Exit(3) from e
 	except MissingAPIKey as e:
 		# Configuration problem, not a bug - a stack trace here is just noise.
+		progress.failed(name, str(e), reason="credentials")
+		progress.stopped("failed", str(e))
 		console.print(f"[red bold]Missing credentials:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		_sync(storage, "failed", str(e), name)
 		raise typer.Exit(2) from e
 	except StageError as e:
+		progress.failed(name, str(e))
+		progress.stopped("failed", str(e))
 		console.print(f"[red bold]Stage failed:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		_sync(storage, "failed", str(e), name)
 		raise typer.Exit(1) from e
 	except KeyboardInterrupt:
+		progress.stopped("interrupted", f"Interrupted during {name}")
 		_sync(storage, "interrupted", f"Interrupted during {name}", name)
 		raise
 	except Exception as e:
 		# A bug rather than a stage's own failure. The traceback still prints;
-		# the catalogue only needs to stop saying the run is running.
+		# the log and the catalogue only need to stop saying the run is running.
+		progress.failed(name, f"{type(e).__name__}: {e}")
+		progress.stopped("failed", f"{type(e).__name__}: {e}")
 		_sync(storage, "failed", f"{type(e).__name__}: {e}", name)
 		raise
 
+	progress.finished()
 	report = ctx.tracker.write_report(ctx.paths.cost_report_json)
 	_print_cost(report)
 	console.print(f"[green]Artifacts in {ctx.paths.root}[/green]")
@@ -390,6 +409,37 @@ def storage_check(
 		console.print(f"[red]Database: {type(e).__name__}: {e}[/red]")
 	if not ok:
 		raise typer.Exit(1)
+
+
+@app.command()
+def monitor(
+	run_id: str = typer.Option(..., "--run", help="Run ID (YYYY-MM-DD)"),
+	out: Path | None = typer.Option(
+		None, "--out", help="Write one JSON file per dashboard row here, plus writes.json"
+	),
+	config_path: Path | None = typer.Option(None, "--config", help="Path to config.yaml"),
+) -> None:
+	"""Snapshot a run's stage progress and cost for the run dashboard.
+
+	Prints the snapshot as JSON. With --out, also writes the rows the dashboard
+	stores (data/pipeline/runs/<run>, data/pipeline/stages/<run>__<stage>) as files, and lists
+	them in writes.json for whoever publishes them.
+	"""
+	config = load_config(config_path)
+	paths = RunPaths(run_id)
+	if not paths.root.exists():
+		console.print(f"[red]No run directory at {paths.root}[/red]")
+		raise typer.Exit(1)
+	snap = snapshot(
+		run_id,
+		stage_targets=config.budget.stage_targets_usd,
+		ceiling_usd=config.budget.ceiling_usd,
+	)
+	if out is not None:
+		plan = write_rows(snap, out)
+		console.print(f"[green]{len(plan)} row(s) written under {out}[/green]", highlight=False)
+	else:
+		print(json.dumps(snap, indent=2, default=str))
 
 
 @app.command()
