@@ -14,10 +14,11 @@ Writes `frame_0000.png` ... into `spec["frames_dir"]`, exactly
 `round(duration * fps)` of them, and nothing else. Encoding, the frame count
 check and every fallback live on the pipeline side.
 
-One kind so far, `figure`: the paper figure on a card in a lit set. With panel
+Two kinds. `figure`: the paper figure on a card in a lit set. With panel
 boxes it is the D50 tour (orient, then a move and a drifting hold per panel,
 the rest dimmed, an accent outline); without, a slow push-in on the whole
 figure. Timing constants are `render/camera.py`'s, so the two read alike.
+`chapter`: a paper's title card (D50) with the slab and number built in 3D.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import os
 import sys
 
 import bpy
+import mathutils
 
 ORIENT_SECONDS = 1.1
 MOVE_SECONDS = 0.9
@@ -407,7 +409,203 @@ def build_figure(spec: dict) -> int:
 	return frames
 
 
-KINDS = {"figure": build_figure}
+# --- the chapter card -----------------------------------------------------------
+
+CHAPTER_W = 3.2  # metres across the frame when the camera is square-on
+SLAB_FRAC = 0.30  # of the frame, as the Pillow chapter card (D50)
+TYPE_IN = 0.35  # seconds: when the title starts to rise in
+TYPE_RISE = 0.5
+
+
+def fading(name: str, colour) -> tuple[bpy.types.Material, bpy.types.NodeSocket]:
+	"""Unlit colour whose opacity is a keyframable Value node."""
+	m = bpy.data.materials.new(name)
+	if hasattr(m, "surface_render_method"):
+		m.surface_render_method = "BLENDED"
+	nt = m.node_tree
+	nt.nodes.clear()
+	a = nt.nodes.new("ShaderNodeValue")
+	a.outputs[0].default_value = 1.0
+	e = nt.nodes.new("ShaderNodeEmission")
+	e.inputs["Color"].default_value = colour
+	t = nt.nodes.new("ShaderNodeBsdfTransparent")
+	mx = nt.nodes.new("ShaderNodeMixShader")
+	nt.links.new(a.outputs[0], mx.inputs[0])
+	nt.links.new(t.outputs[0], mx.inputs[1])
+	nt.links.new(e.outputs[0], mx.inputs[2])
+	o = nt.nodes.new("ShaderNodeOutputMaterial")
+	nt.links.new(mx.outputs[0], o.inputs["Surface"])
+	return m, a.outputs[0]
+
+
+def fit(o: bpy.types.Object, max_w: float, max_h: float) -> None:
+	"""Shrink a text object until it fits a box. Its text box wraps the lines,
+	so only the height needs checking once the width is set."""
+	cu = o.data
+	for _ in range(40):
+		# The box is in world units whatever `size` is. `dimensions` is in the
+		# object's own axes, and the text stands upright, so its height is y.
+		cu.text_boxes[0].width = max_w
+		bpy.context.view_layer.update()
+		if o.dimensions.y <= max_h and o.dimensions.x <= max_w * 1.001:
+			return
+		cu.size *= 0.92
+
+
+def build_chapter(spec: dict) -> int:
+	"""A paper's chapter card (D50), built rather than drawn.
+
+	The slab of the paper's colour is a real block, the chapter number is cut
+	out of it in relief and catches the key light as the camera swings round
+	square-on, and the title rises in beside it. Ends on the same composition
+	as the Pillow card, so the cut to the first content scene reads the same.
+	"""
+	sc = setup(spec)
+	pal = spec["palette"]
+	accent = spec["accent"]
+	fps, duration = spec["fps"], spec["duration"]
+	rx, ry = spec["width"], spec["height"]
+	fw, fh = CHAPTER_W, CHAPTER_W * ry / rx
+	left = -fw / 2
+
+	sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = lin(pal["bg"])
+	wall = upright_plane("wall", fw * 4, fh * 4, (0, 0.4, 0), emission("wall", lin(pal["bg"])))
+	wall.name = "wall"
+	bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, -fh / 2 - 0.15))
+	bpy.context.object.data.materials.append(principled("floor", lin((14, 16, 21)), 0.25))
+
+	# The slab runs off the left of frame and stands a little proud of the wall.
+	slab_w = fw * SLAB_FRAC
+	depth = 0.35
+	bpy.ops.mesh.primitive_cube_add(size=1)
+	slab = bpy.context.object
+	slab.name = "slab"
+	slab.scale = (slab_w + 2.0, depth, fh + 0.75)
+	slab.location = (left + slab_w - (slab_w + 2.0) / 2, 0.4 - depth / 2, 0.3 - 0.15)
+	slab.data.materials.append(principled("slab", lin(accent), 0.55))
+	slab_front = 0.4 - depth
+
+	ink = [accent[i] * 0.18 + pal["bg"][i] * 0.82 for i in range(3)]
+	ink_m = principled("ink", lin(ink), 0.35)
+	num = text(
+		"number",
+		spec.get("number", "01"),
+		fh * 0.42,
+		(left + slab_w * 0.1, slab_front, -fh / 2 + fh * 0.48),
+		ink_m,
+		spec["fonts"]["bold"],
+	)
+	num.data.extrude = 0.03
+	num.data.bevel_depth = 0.006
+	num.data.bevel_resolution = 3
+	num.location.y = slab_front - 0.03
+	bpy.context.view_layer.update()
+	# Centre it across the slab, the way the card does.
+	num.location.x = left + (slab_w - num.dimensions.x) / 2
+	# A TOP-aligned line box starts above the glyphs; measure the digits' own top.
+	ink_top = max((num.matrix_world @ mathutils.Vector(c)).z for c in num.bound_box)
+	kick = text(
+		"kicker",
+		spec.get("kicker", "PAPER"),
+		fh * 0.032,
+		(num.location.x + 0.02, slab_front - 0.001, ink_top + fh * 0.06),
+		emission("kicker", lin(ink)),
+		spec["fonts"]["bold"],
+	)
+	kick.data.space_character = 1.5
+
+	margin = fw * 0.06
+	x0 = left + slab_w + fw * 0.05
+	box_w = fw / 2 - margin - x0
+	title_m, title_a = fading("title", lin(pal["fg"]))
+	title = text(
+		"title", spec.get("title", ""), fh * 0.13, (x0, -0.001, 0), title_m, spec["fonts"]["bold"]
+	)
+	title.data.space_line = 0.92
+	fit(title, box_w, fh * 0.5)
+	bpy.context.view_layer.update()
+	th = title.dimensions.y
+	sub = None
+	sh = 0.0
+	if spec.get("subtitle"):
+		sub_m, sub_a = fading("subtitle", lin(pal["muted"]))
+		sub = text(
+			"subtitle",
+			spec["subtitle"],
+			fh * 0.042,
+			(x0, -0.001, 0),
+			sub_m,
+			spec["fonts"]["regular"],
+		)
+		fit(sub, box_w, fh * 0.1)
+		bpy.context.view_layer.update()
+		sh = sub.dimensions.y + fh * 0.04
+	top = (th + sh) / 2 + fh * 0.02
+	title.location.z = top
+	if sub is not None:
+		sub.location.z = top - th - fh * 0.04
+
+	key = bpy.data.lights.new("key", "AREA")
+	key.energy = 90
+	key.size = 2.5
+	lo = bpy.data.objects.new("key", key)
+	lo.location = (1.4, -2.2, 1.6)
+	lo.rotation_euler = (math.radians(60), 0, math.radians(35))
+	sc.collection.objects.link(lo)
+	rim = bpy.data.lights.new("rim", "AREA")
+	rim.energy = 40
+	rim.size = 1.0
+	ro = bpy.data.objects.new("rim", rim)
+	ro.location = (left + slab_w + 0.6, -0.8, 1.2)
+	ro.rotation_euler = (math.radians(70), 0, math.radians(60))
+	sc.collection.objects.link(ro)
+
+	cam, target = camera_rig(sc)
+	cam.data.dof.aperture_fstop = 4.0
+	frames = max(round(duration * fps), 1)
+	sc.frame_start, sc.frame_end = 0, frames - 1
+	last = frames - 1
+	dist = fw * LENS_MM / SENSOR_MM
+
+	def key_cam(f, cx, cz, d, ox=0.0, oz=0.0, tx=None):
+		target.location = (cx if tx is None else tx, 0, cz)
+		target.keyframe_insert("location", frame=f)
+		cam.location = (cx + ox, -d, cz + oz)
+		cam.keyframe_insert("location", frame=f)
+
+	settle = min(1.4, duration * 0.4)
+	f_settle = min(round(settle * fps), last)
+	# From low and to the left, looking along the slab at the number's relief.
+	key_cam(0, left + slab_w * 0.5, -fh * 0.05, dist * 0.72, ox=-0.9, oz=-0.25)
+	key_cam(f_settle, 0, 0, dist)
+	if last > f_settle:
+		key_cam(last, 0, 0, dist * 0.97)
+
+	def key_type(o, a, start):
+		z = o.location.z
+		f0 = min(round(start * fps), last)
+		f1 = min(round((start + TYPE_RISE) * fps), last)
+		a.default_value = 0.0
+		a.keyframe_insert("default_value", frame=f0)
+		o.location.z = z - fh * 0.03
+		o.keyframe_insert("location", frame=f0)
+		a.default_value = 1.0
+		a.keyframe_insert("default_value", frame=max(f1, f0))
+		o.location.z = z
+		o.keyframe_insert("location", frame=max(f1, f0))
+
+	key_type(title, title_a, TYPE_IN)
+	if sub is not None:
+		key_type(sub, sub_a, TYPE_IN + 0.3)
+
+	for o in (cam, target, title, *([sub] if sub else [])):
+		ease(o.animation_data)
+	for m in (title_m, *([sub.data.materials[0]] if sub else [])):
+		ease(m.node_tree.animation_data)
+	return frames
+
+
+KINDS = {"figure": build_figure, "chapter": build_chapter}
 
 
 def main() -> None:

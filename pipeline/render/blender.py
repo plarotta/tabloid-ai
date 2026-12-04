@@ -118,6 +118,33 @@ def figure_spec(
 	}
 
 
+def chapter_spec(
+	ctx: SlideContext, title: str, duration: float, fps: int, samples: int
+) -> dict | None:
+	"""A paper's chapter card (D50): the slab, its number and the title.
+
+	None for the wrapper's title cards, which are not chapters and keep their
+	own drawing (the opener, or a card over a generated backdrop).
+	"""
+	if ctx.paper_index is None:
+		return None
+	return {
+		"kind": "chapter",
+		"number": f"{ctx.paper_index + 1:02d}",
+		"kicker": "PAPER",
+		"title": title,
+		"subtitle": ctx.eyebrow,
+		"accent": list(ctx.accent),
+		"palette": {"bg": list(BG), "fg": list(FG), "card": list(CARD), "muted": list(MUTED)},
+		"fonts": {k: _first(v) for k, v in _FONTS.items()},
+		"duration": duration,
+		"fps": fps,
+		"width": ctx.width,
+		"height": ctx.height,
+		"samples": samples,
+	}
+
+
 def render_clip(spec: dict, interpreter: str, out: Path, timeout: int = 600) -> Path | None:
 	"""Render `spec` to `out` at exactly `round(duration * fps)` frames, or None.
 

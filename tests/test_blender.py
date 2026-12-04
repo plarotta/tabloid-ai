@@ -88,6 +88,21 @@ def test_a_figure_that_will_not_open_declines(tmp_path):
 	assert blender.figure_spec(_ctx(), bad, "", [], "", "", 3.0, 30, 16) is None
 
 
+def test_a_chapter_card_carries_the_papers_number_and_colour():
+	ctx = SlideContext(width=320, height=180, paper_index=1, eyebrow="Paper 2 of 3")
+	spec = blender.chapter_spec(ctx, "A title", 4.0, 30, 16)
+	assert spec["kind"] == "chapter" and spec["number"] == "02"
+	assert spec["accent"] == list(ctx.accent) and spec["subtitle"] == "Paper 2 of 3"
+
+
+def test_the_wrapper_has_no_chapter_card():
+	assert blender.chapter_spec(_ctx_wrapper(), "ML Papers of the Day", 3.0, 30, 16) is None
+
+
+def _ctx_wrapper() -> SlideContext:
+	return SlideContext(width=320, height=180, paper_index=None)
+
+
 # --- the interpreter -----------------------------------------------------------
 
 
@@ -168,6 +183,17 @@ def test_the_real_scene_renders_frame_exact(tmp_path):
 	spec = blender.figure_spec(
 		_ctx(160, 90), fig, "(a) one (b) two (c) three", ["b"], "T", "Figure 1", 0.5, 10, 1
 	)
+	out = blender.render_clip(spec, REAL, tmp_path / "c.mp4", timeout=900)
+	assert out is not None
+	assert _frames(out) == 5
+
+
+@pytest.mark.skipif(
+	not (REAL and HAS_FFMPEG), reason="set TABLOID_BLENDER_PYTHON to a Python with bpy"
+)
+def test_the_real_chapter_card_renders_frame_exact(tmp_path):
+	ctx = SlideContext(width=160, height=90, paper_index=0, eyebrow="Paper 1 of 3")
+	spec = blender.chapter_spec(ctx, "Small models check their own proofs", 0.5, 10, 1)
 	out = blender.render_clip(spec, REAL, tmp_path / "c.mp4", timeout=900)
 	assert out is not None
 	assert _frames(out) == 5

@@ -230,8 +230,31 @@ class RenderStage(Stage):
 				if opened is not None:
 					slides.append(Slide(opened, v.type, scene.narration, animated=True))
 					continue
-			# Blender draws the figure scenes it can; anything it declines falls
-			# through to the classic tour, reveal or still below.
+			# Blender draws the figure scenes and chapter cards it can; anything it
+			# declines falls through to the classic tour, reveal or still below.
+			if (
+				revealing
+				and cfg.visual_style == "blender"
+				and v.type == "title_card"
+				and ctx.paper_index is not None
+				and cfg.blender_python
+			):
+				spec = blender.chapter_spec(
+					ctx,
+					v.title or ctx.segment_label,
+					clip.duration_seconds + hold,
+					cfg.fps,
+					cfg.blender_samples,
+				)
+				drawn = spec and blender.render_clip(
+					spec,
+					cfg.blender_python,
+					out_dir / f"{i:03d}_{scene.id}.mp4",
+					timeout=cfg.blender_timeout_seconds,
+				)
+				if drawn:
+					slides.append(Slide(drawn, v.type, scene.narration, animated=True))
+					continue
 			if revealing and cfg.visual_style == "blender" and v.type == "figure":
 				drawn = self._blender_figure(
 					v, ctx, clip.duration_seconds + hold, out_dir, i, scene.id
