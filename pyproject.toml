@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-anthropic = ["anthropic>=0.40"]
+anthropic = ["anthropic>=0.40,<1"]
 openai = ["openai>=1.50"]
 groq = ["groq>=0.11"]
 # Stage 10. Only needed to actually upload - the dry-run path, and its tests,
@@ -32,7 +32,7 @@ youtube = [
 # stage renders every callout as the still it has always been. See D36.
 manim = ["manim>=0.18,<1.0"]
 all = [
-    "anthropic>=0.40",
+    "anthropic>=0.40,<1",
     "openai>=1.50",
     "groq>=0.11",
     "google-api-python-client>=2.140",
