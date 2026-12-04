@@ -485,6 +485,7 @@ def main() -> None:
 	report = {
 		"blender": bpy.app.version_string,
 		"engine": sc.render.engine,
+		"device": sc.cycles.device if sc.render.engine == "CYCLES" else "gpu-api",
 		"samples": a.samples,
 		"resolution": a.res,
 		"target_seconds": a.duration,
