@@ -31,6 +31,9 @@ youtube = [
 # heavy - ~260MB with numpy, cairo and pango behind it. With it absent the
 # stage renders every callout as the still it has always been. See D36.
 manim = ["manim>=0.18,<1.0"]
+# Run storage (D53): the R2 archive and the Postgres run catalogue. Without it,
+# runs stay on local disk exactly as before.
+storage = ["boto3>=1.34", "psycopg[binary]>=3.2"]
 all = [
     "anthropic>=0.40",
     "openai>=1.50",
@@ -39,6 +42,8 @@ all = [
     "google-auth>=2.34",
     "google-auth-oauthlib>=1.2",
     "manim>=0.18,<1.0",
+    "boto3>=1.34",
+    "psycopg[binary]>=3.2",
 ]
 
 [project.scripts]
@@ -50,6 +55,7 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.7",
     "respx>=0.21",
+    "moto>=5.0",
 ]
 
 [build-system]

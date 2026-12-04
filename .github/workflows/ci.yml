@@ -17,6 +17,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The run catalogue's tests need a real Postgres (D53). Same major version
+    # as Neon's and Supabase's default.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tabloid_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +52,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: Install
-        run: uv pip install --system -e '.[anthropic,manim]' pytest pytest-cov ruff respx
+        run: uv pip install --system -e '.[anthropic,manim,storage]' pytest pytest-cov ruff respx moto
 
       - name: Lint
         run: |
@@ -63,4 +74,5 @@ jobs:
       - name: Test
         env:
           TABLOID_REQUIRE_MANIM: "1"
+          TABLOID_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tabloid_test
         run: pytest -q

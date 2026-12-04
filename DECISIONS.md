@@ -2306,6 +2306,54 @@ figure is used, so the stage never depends on an image model.
 **Spend getting here:** ~$0.17 in concept calls and ten images (~$0.55) across
 six attempts, while the screening was tuned on the 2026-09-18-d50 episode.
 
+## D53 - Runs leave the machine: files to R2, the catalogue to Postgres
+
+Owner, 2026-12-04: "I don't think I want to push all the runs to github ...
+ideally we put all the light info in a db we can query, and then use s3 for the
+actual video artifacts. but since money is limiting ..." The 2026-12-04 run
+had been force-committed to a branch to reach the Blender pilot: 163 MB, 312
+files, in git history for good.
+
+**Files go to Cloudflare R2, the rest to free Postgres.** Both chosen for a
+$0 bill at this size, checked 2026-12-04:
+
+- *R2* free tier: 10 GB-month of standard storage, 1M writes and 10M reads a
+  month, and no egress charge at all (developers.cloudflare.com/r2/pricing).
+  It speaks the S3 API, so the code is plain boto3 and moving to S3 or B2 is an
+  endpoint change. Google Drive was considered and rejected: OAuth refresh
+  tokens on a headless runner, per-user rate limits, and no stable paths.
+- *Postgres*: Neon is recommended over Supabase. Neon's free plan (1 GB
+  storage, 100 CU-hours a month per project) scales an idle database to zero
+  and wakes it on the next connection; Supabase's free plan (500 MB) *pauses*
+  a project after a week with too little activity, and a twice-weekly batch
+  job sits right on that line. The code is plain SQL with no extensions, so
+  either works with only `DATABASE_URL` changed.
+
+**What goes where.** The archive is the run directory, at
+`runs/<run_id>/<path>`, minus the render's scratch frames and its duplicate
+mp4s (`storage.exclude`): ~115 MB of the 163, so ~85 runs fit the free 10 GB.
+The database (`pipeline/storage/schema.sql`) holds `runs`, `run_stages`,
+`calls`, `papers` and `run_papers` (shortlisted papers only - the 2,000-paper
+fetch stays in the archive, or it would fill a free database in a year),
+`stage_events` (the progress log, where present) and `artifacts` (the
+archive's file list), plus `run_summary` and `spend_by_month` views. ~0.1 MB a
+run.
+
+**The run directory stays the source of truth.** Stages still read and write
+only `runs/<id>/`. Every catalogue row is rebuilt from it, and a run's rows are
+replaced whole, never patched, so a `--from script` re-run leaves the database
+matching the disk. The archive push is incremental: one listing per run, and a
+file whose size and MD5 match the object's ETag is skipped (uploads are kept
+single-part so the ETag *is* the MD5).
+
+**Storage can never fail a run.** Missing credentials mean one warning and a
+skip; an unreachable backend is logged and skipped for the rest of that
+invocation. The catalogue is written after every stage; the files go up once,
+at the end, on success or failure. `pipeline sync --run <id>` replays both,
+`pipeline pull --run <id>` restores an archived run for `--from` replays (or
+the Blender pilot), and `pipeline storage-check` verifies credentials and
+creates the tables.
+
 ## Deferred — not yet decided
 
 All ten stages are built. Nothing below blocks producing an episode; the audit

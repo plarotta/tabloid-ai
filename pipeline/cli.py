@@ -150,24 +150,40 @@ def run(
 		)
 		raise typer.Exit(1)
 
+	storage = _storage(ctx)
+	name = planned[0]
 	try:
 		for name in planned:
 			stage = STAGES[name](ctx)
 			console.rule(f"[bold cyan]{name}")
 			stage.run()
+			# Cheap (a few hundred rows), so the catalogue follows the run stage by
+			# stage. Files go up once, at the end.
+			storage.record(status="running", last_stage=name)
 	except BudgetExceeded as e:
 		console.print(f"[red bold]Budget exceeded:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
+		_sync(storage, "budget", str(e), name)
 		raise typer.Exit(3) from e
 	except MissingAPIKey as e:
 		# Configuration problem, not a bug - a stack trace here is just noise.
 		console.print(f"[red bold]Missing credentials:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
+		_sync(storage, "failed", str(e), name)
 		raise typer.Exit(2) from e
 	except StageError as e:
 		console.print(f"[red bold]Stage failed:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
+		_sync(storage, "failed", str(e), name)
 		raise typer.Exit(1) from e
+	except KeyboardInterrupt:
+		_sync(storage, "interrupted", f"Interrupted during {name}", name)
+		raise
+	except Exception as e:
+		# A bug rather than a stage's own failure. The traceback still prints;
+		# the catalogue only needs to stop saying the run is running.
+		_sync(storage, "failed", f"{type(e).__name__}: {e}", name)
+		raise
 
 	report = ctx.tracker.write_report(ctx.paths.cost_report_json)
 	_print_cost(report)
@@ -178,6 +194,42 @@ def run(
 	advanced = _advance_window(ctx, paper) if "package" in planned else None
 	if advanced is not None:
 		console.print(f"[green]Next run's window starts at {advanced:%Y-%m-%d %H:%M} UTC[/green]")
+	_sync(storage, "succeeded", None, planned[-1])
+
+
+def _storage(ctx: StageContext):
+	from .storage import RunStorage
+
+	return RunStorage(ctx.config, ctx.paths)
+
+
+def _sync(storage, status: str, message: str | None, last_stage: str | None) -> None:
+	"""Copy the run out at the end of an invocation. Never raises: a run that
+	produced an episode has not failed because the archive was unreachable."""
+	try:
+		rep = storage.sync(status=status, message=message, last_stage=last_stage)
+	except Exception as e:  # belt and braces - RunStorage already catches
+		console.print(f"[yellow]Run storage sync failed: {e}[/yellow]")
+		return
+	finally:
+		storage.close()
+	_print_sync(rep)
+
+
+def _print_sync(rep) -> None:
+	parts = []
+	if rep.archive == "ok":
+		parts.append(
+			f"archive: {rep.uploaded} uploaded ({rep.uploaded_bytes / 1e6:.1f} MB), "
+			f"{rep.skipped} unchanged"
+		)
+	elif rep.archive != "off":
+		parts.append(f"archive: {rep.archive}")
+	if rep.database != "off":
+		parts.append(f"database: {rep.database}")
+	if parts:
+		style = "green" if {rep.archive, rep.database} <= {"ok", "off"} else "yellow"
+		console.print(f"[{style}]Run storage - {'; '.join(parts)}[/{style}]")
 
 
 def _advance_window(ctx: StageContext, paper: str | None):
@@ -238,6 +290,104 @@ def _advance_window(ctx: StageContext, paper: str | None):
 		mark_covered(used)
 		console.print(f"[green]Recorded {len(used)} paper(s) as covered[/green]")
 	return end
+
+
+@app.command()
+def sync(
+	run_id: str = typer.Option(..., "--run", help="Run ID (YYYY-MM-DD)"),
+	archive: bool = typer.Option(True, "--archive/--no-archive", help="Upload files"),
+	database: bool = typer.Option(True, "--database/--no-database", help="Write the catalogue"),
+	config_path: Path | None = typer.Option(None, "--config", help="Path to config.yaml"),
+) -> None:
+	"""Copy a run directory to the archive bucket and the run database.
+
+	Safe to repeat: unchanged files are not re-uploaded and the run's database
+	rows are replaced, not appended. Use it to back-fill runs from before
+	storage was configured, or to retry a sync that failed at the end of a run.
+	"""
+	from .storage import RunStorage
+
+	_setup_logging(False)
+	load_dotenv()
+	config = load_config(config_path)
+	paths = RunPaths(run_id)
+	if not paths.exists():
+		console.print(f"[red]No run directory at {paths.root}[/red]")
+		raise typer.Exit(1)
+	storage = RunStorage(config, paths, archive=archive, database=database)
+	try:
+		rep = storage.sync()
+	finally:
+		storage.close()
+	_print_sync(rep)
+	if "error" in (rep.archive, rep.database) or "skipped" in (rep.archive, rep.database):
+		raise typer.Exit(1)
+
+
+@app.command()
+def pull(
+	run_id: str = typer.Option(..., "--run", help="Run ID (YYYY-MM-DD)"),
+	only: list[str] = typer.Option(
+		None, "--only", help="Path prefix inside the run, repeatable (e.g. --only output/)"
+	),
+	config_path: Path | None = typer.Option(None, "--config", help="Path to config.yaml"),
+) -> None:
+	"""Download an archived run into runs/<id>/, so `--from <stage>` can replay it."""
+	from .storage import BlobStore, StorageNotConfigured
+
+	_setup_logging(False)
+	load_dotenv()
+	config = load_config(config_path)
+	try:
+		blobs = BlobStore.from_env(config.storage.prefix)
+	except StorageNotConfigured as e:
+		console.print(f"[red]{e}[/red]")
+		raise typer.Exit(2) from e
+	paths = RunPaths(run_id)
+	n = blobs.pull(run_id, paths.root, only or None)
+	if n == 0 and not paths.exists():
+		console.print(f"[red]Nothing archived under {blobs.key(run_id, '')}[/red]")
+		raise typer.Exit(1)
+	console.print(f"[green]{n} file(s) written to {paths.root}[/green]")
+
+
+@app.command("storage-check")
+def storage_check(
+	config_path: Path | None = typer.Option(None, "--config", help="Path to config.yaml"),
+) -> None:
+	"""Check the archive bucket and run database credentials, and create the
+	database tables. Spends nothing."""
+	from .storage import BlobStore, StorageNotConfigured, db
+
+	_setup_logging(False)
+	load_dotenv()
+	config = load_config(config_path)
+	ok = True
+	try:
+		blobs = BlobStore.from_env(config.storage.prefix)
+		blobs.check()
+		console.print(f"[green]Archive: bucket {blobs.bucket!r} is reachable[/green]")
+	except StorageNotConfigured as e:
+		ok = False
+		console.print(f"[yellow]Archive: not configured ({e})[/yellow]")
+	except Exception as e:
+		ok = False
+		console.print(f"[red]Archive: {type(e).__name__}: {e}[/red]")
+	try:
+		conn = db.connect()
+		db.migrate(conn)
+		n = conn.execute("SELECT count(*) FROM runs").fetchone()[0]
+		version = conn.execute("SHOW server_version").fetchone()[0]
+		conn.close()
+		console.print(f"[green]Database: Postgres {version}, tables ready, {n} run(s)[/green]")
+	except StorageNotConfigured as e:
+		ok = False
+		console.print(f"[yellow]Database: not configured ({e})[/yellow]")
+	except Exception as e:
+		ok = False
+		console.print(f"[red]Database: {type(e).__name__}: {e}[/red]")
+	if not ok:
+		raise typer.Exit(1)
 
 
 @app.command()

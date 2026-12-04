@@ -14,6 +14,16 @@ from pipeline.stage import StageContext
 FIXTURES = Path(__file__).parent / "fixtures"
 
 _PAID_KEYS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "GEMINI_API_KEY")
+# Nor write to the real archive bucket or run database (D53). Tests that
+# exercise storage use moto and TABLOID_TEST_DATABASE_URL instead.
+_STORAGE_KEYS = (
+	"R2_ACCOUNT_ID",
+	"R2_ACCESS_KEY_ID",
+	"R2_SECRET_ACCESS_KEY",
+	"R2_BUCKET",
+	"S3_ENDPOINT_URL",
+	"DATABASE_URL",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -26,7 +36,7 @@ def _no_paid_calls(monkeypatch):
 	across three runs on 2026-11-27, D51). Keys are cleared and dotenv is stubbed
 	for every test; a test that needs a key sets a fake one itself.
 	"""
-	for key in _PAID_KEYS:
+	for key in _PAID_KEYS + _STORAGE_KEYS:
 		monkeypatch.delenv(key, raising=False)
 	import dotenv
 
