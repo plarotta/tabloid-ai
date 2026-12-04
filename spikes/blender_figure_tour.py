@@ -471,7 +471,7 @@ def main() -> None:
 	out = Path(a.out)
 	out.parent.mkdir(parents=True, exist_ok=True)
 	subprocess.run(
-		["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-framerate", str(a.fps),
+		["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-framerate", str(a.fps),
 		 "-start_number", "0", "-i", str(tmp / "f_%04d.png"),
 		 "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(out)],
 		check=True,
