@@ -274,7 +274,7 @@ def monitor(
 	"""Snapshot a run's stage progress and cost for the run dashboard.
 
 	Prints the snapshot as JSON. With --out, also writes the rows the dashboard
-	stores (data/runs/<run>, data/stages/<run>__<stage>) as files, and lists
+	stores (data/pipeline/runs/<run>, data/pipeline/stages/<run>__<stage>) as files, and lists
 	them in writes.json for whoever publishes them.
 	"""
 	config = load_config(config_path)

@@ -154,12 +154,12 @@ def test_write_rows_lays_out_dashboard_documents(tmp_path):
 	plan = write_rows(snapshot("2026-12-04", runs_dir=tmp_path), out)
 
 	assert plan[0] == {
-		"collection": "data/runs",
+		"collection": "data/pipeline/runs",
 		"doc_id": "2026-12-04",
 		"file_path": str(out / "runs" / "2026-12-04.json"),
 	}
 	assert len(plan) == 1 + len(STAGE_ORDER)
-	assert plan[1]["collection"] == "data/stages"
+	assert plan[1]["collection"] == "data/pipeline/stages"
 	assert plan[1]["doc_id"] == "2026-12-04__fetch"
 	assert json.loads((out / "writes.json").read_text()) == plan
 	assert json.loads((out / "runs" / "2026-12-04.json").read_text())["status"] == "done"

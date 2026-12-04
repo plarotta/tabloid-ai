@@ -243,17 +243,21 @@ def write_rows(snap: dict[str, Any], out_dir: Path) -> list[dict[str, str]]:
 	"""Write each row as its own JSON file, laid out by dashboard collection.
 
 	Returns the list of `{collection, doc_id, file_path}` a publisher writes in
-	one batch: `data/runs/<run_id>` and `data/stages/<run_id>__<stage>`.
+	one batch: `data/pipeline/runs/<run_id>` and `data/pipeline/stages/<run_id>__<stage>`.
 	"""
 	run = snap["run"]
 	plan = []
 	path = out_dir / "runs" / f"{run['run_id']}.json"
 	write_json(path, run)
-	plan.append({"collection": "data/runs", "doc_id": run["run_id"], "file_path": str(path)})
+	plan.append(
+		{"collection": "data/pipeline/runs", "doc_id": run["run_id"], "file_path": str(path)}
+	)
 	for row in snap["stages"]:
 		doc_id = f"{row['run_id']}__{row['stage']}"
 		path = out_dir / "stages" / f"{doc_id}.json"
 		write_json(path, row)
-		plan.append({"collection": "data/stages", "doc_id": doc_id, "file_path": str(path)})
+		plan.append(
+			{"collection": "data/pipeline/stages", "doc_id": doc_id, "file_path": str(path)}
+		)
 	write_json(out_dir / "writes.json", plan)
 	return plan
