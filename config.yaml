@@ -146,17 +146,17 @@ models:
     temperature: 0.0
   rank:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.2
   extract:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.0
   script:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.6
 
