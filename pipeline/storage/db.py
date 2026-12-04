@@ -14,10 +14,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from importlib import resources
 from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
 
 from ..paths import STAGE_ORDER, RunPaths, read_json
 from .blobs import Artifact, StorageNotConfigured
@@ -303,77 +307,219 @@ def _status_from_log(events: list[dict]) -> str | None:
 
 
 # --- database --------------------------------------------------------------
+#
+# Two transports with one interface (`batch`, `query`, `close`):
+#
+#   - `PsycopgDB`, the Postgres wire protocol. Used everywhere it can connect:
+#     a laptop, GitHub Actions.
+#   - `NeonHttpDB`, Neon's SQL-over-HTTPS endpoint (what its serverless driver
+#     uses). The Claude Code cloud environment only lets HTTPS out through a
+#     proxy, so port 5432 is unreachable there; this is how runs made in it
+#     still reach the catalogue. Picked automatically for a Neon host that the
+#     wire protocol cannot reach, or forced with TABLOID_DB_TRANSPORT=http.
+#
+# Statements are written with `%s` placeholders; the HTTP transport renumbers
+# them to `$n`. Every write is one batch, run as one transaction.
+
+Statement = tuple[str, tuple]
+
+
+def _pg_array(values: list) -> str:
+	"""A Python list as a Postgres array literal, for the HTTP transport,
+	which sends every parameter as JSON text."""
+	out = []
+	for v in values:
+		if v is None:
+			out.append("NULL")
+		else:
+			s = str(v).replace("\\", "\\\\").replace('"', '\\"')
+			out.append(f'"{s}"')
+	return "{" + ",".join(out) + "}"
+
+
+def _json_param(v: Any) -> Any:
+	if isinstance(v, datetime):
+		return v.isoformat()
+	if isinstance(v, list | tuple):
+		return _pg_array(list(v))
+	if isinstance(v, bool):
+		return "true" if v else "false"
+	if v is None or isinstance(v, str):
+		return v
+	# Numbers as text too: the endpoint takes every parameter as a string.
+	return str(v)
+
+
+def _dollar(sql: str) -> str:
+	n = 0
+
+	def sub(_):
+		nonlocal n
+		n += 1
+		return f"${n}"
+
+	return re.sub(r"%s", sub, sql)
+
+
+class PsycopgDB:
+	kind = "postgres"
+
+	def __init__(self, conn) -> None:
+		self.conn = conn
+
+	def batch(self, statements: list[Statement]) -> None:
+		with self.conn.transaction():
+			for sql, params in statements:
+				self.conn.execute(sql, params or None)
+
+	def query(self, sql: str, params: tuple = ()) -> list[tuple]:
+		return [tuple(r) for r in self.conn.execute(sql, params or None).fetchall()]
+
+	def close(self) -> None:
+		self.conn.close()
+
+
+class NeonHttpDB:
+	kind = "neon-http"
+
+	def __init__(self, url: str, endpoint: str | None = None, client=None) -> None:
+		host = urlsplit(url).hostname or ""
+		self.url = url
+		self.endpoint = endpoint or os.environ.get("NEON_HTTP_ENDPOINT") or f"https://{host}/sql"
+		# httpx honours HTTPS_PROXY and the proxy's CA bundle via SSL_CERT_FILE.
+		self.client = client or httpx.Client(timeout=60)
+
+	def _post(self, body: dict, batch: bool) -> dict:
+		headers = {
+			"Neon-Connection-String": self.url,
+			"Neon-Raw-Text-Output": "true",
+			"Neon-Array-Mode": "true",
+		}
+		if batch:
+			headers["Neon-Batch-Isolation-Level"] = "ReadCommitted"
+		resp = self.client.post(self.endpoint, json=body, headers=headers)
+		if resp.status_code >= 400:
+			try:
+				msg = resp.json().get("message", resp.text)
+			except ValueError:
+				msg = resp.text
+			raise RuntimeError(f"Neon HTTP {resp.status_code}: {msg[:300]}")
+		return resp.json()
+
+	@staticmethod
+	def _q(sql: str, params: tuple) -> dict:
+		return {"query": _dollar(sql), "params": [_json_param(p) for p in params]}
+
+	def batch(self, statements: list[Statement]) -> None:
+		if statements:
+			self._post({"queries": [self._q(s, p) for s, p in statements]}, batch=True)
+
+	def query(self, sql: str, params: tuple = ()) -> list[tuple]:
+		out = self._post(self._q(sql, params), batch=False)
+		return [tuple(r) for r in out.get("rows", [])]
+
+	def close(self) -> None:
+		self.client.close()
 
 
 def connect(url: str | None = None):
 	url = url or os.environ.get("DATABASE_URL")
 	if not url:
 		raise StorageNotConfigured("the run database needs DATABASE_URL")
+	transport = os.environ.get("TABLOID_DB_TRANSPORT", "auto")
+	is_neon = ".neon.tech" in url
+	if transport == "http":
+		return NeonHttpDB(url)
 	try:
 		import psycopg
 	except ImportError as e:
+		if is_neon and transport == "auto":
+			return NeonHttpDB(url)
 		raise StorageNotConfigured(
 			"the run database needs psycopg: uv pip install -e '.[storage]'"
 		) from e
-	# Neon wakes a scaled-to-zero compute on connect, which takes a second or
-	# two; the timeout is for a host that is not there at all.
-	return psycopg.connect(
-		url, connect_timeout=20, application_name="tabloid-pipeline", autocommit=True
-	)
+	try:
+		# Neon wakes a scaled-to-zero compute on connect, which takes a second
+		# or two; the timeout is for a host that is not there at all.
+		conn = psycopg.connect(
+			url, connect_timeout=20, application_name="tabloid-pipeline", autocommit=True
+		)
+	except psycopg.OperationalError:
+		if is_neon and transport == "auto":
+			return NeonHttpDB(url)
+		raise
+	return PsycopgDB(conn)
 
 
-def migrate(conn) -> None:
+def schema_statements() -> list[Statement]:
 	sql = resources.files("pipeline.storage").joinpath("schema.sql").read_text(encoding="utf-8")
-	with conn.transaction():
-		conn.execute(sql)
+	# Drop comments, then split on the `;` that ends a line. The schema has no
+	# function bodies, so that is every statement boundary. One statement per
+	# query because the HTTP endpoint runs each as a prepared statement.
+	lines = [ln for ln in sql.splitlines() if not ln.lstrip().startswith("--")]
+	parts = "\n".join(lines).split(";\n")
+	return [(p.strip().rstrip(";"), ()) for p in parts if p.strip()]
 
 
-def _upsert(conn, table: str, rows: list[dict], key: tuple[str, ...]) -> None:
+def migrate(db) -> None:
+	db.batch(schema_statements())
+
+
+def _insert(table: str, rows: list[dict], key: tuple[str, ...]) -> list[Statement]:
+	"""One multi-row upsert per table (chunked under Postgres's parameter cap)."""
 	if not rows:
-		return
+		return []
 	cols = list(rows[0])
 	updates = [c for c in cols if c not in key]
-	set_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in updates) or None
-	sql = (
-		f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('%s' for _ in cols)}) "
-		f"ON CONFLICT ({', '.join(key)}) "
-		+ (f"DO UPDATE SET {set_clause}" if set_clause else "DO NOTHING")
+	conflict = (
+		"DO UPDATE SET " + ", ".join(f"{c} = EXCLUDED.{c}" for c in updates)
+		if updates
+		else "DO NOTHING"
 	)
-	with conn.cursor() as cur:
-		cur.executemany(sql, [tuple(r[c] for c in cols) for r in rows])
+	row_sql = "(" + ", ".join("%s" for _ in cols) + ")"
+	per = max(1, 20_000 // len(cols))
+	out = []
+	for i in range(0, len(rows), per):
+		chunk = rows[i : i + per]
+		sql = (
+			f"INSERT INTO {table} ({', '.join(cols)}) VALUES "
+			+ ", ".join(row_sql for _ in chunk)
+			+ f" ON CONFLICT ({', '.join(key)}) {conflict}"
+		)
+		out.append((sql, tuple(r[c] for r in chunk for c in cols)))
+	return out
 
 
-def write(conn, rows: RunRows) -> None:
+def write(db, rows: RunRows) -> None:
 	"""Replace one run's rows. One transaction: a reader never sees half."""
 	run_id = rows.run["run_id"]
 	run = dict(rows.run)
-	with conn.transaction():
-		existing = conn.execute(
-			"SELECT archive_uri, archived_bytes FROM runs WHERE run_id = %s", (run_id,)
-		).fetchone()
-		# A database-only sync must not blank out what the last archive push
-		# recorded.
-		if existing and rows.artifacts is None:
-			run["archive_uri"] = run["archive_uri"] or existing[0]
-			run["archived_bytes"] = existing[1]
-		cols = list(run)
-		conn.execute(
+	cols = list(run)
+	# A database-only sync passes no archive fields; COALESCE keeps what the
+	# last archive push recorded rather than blanking it.
+	keep = {"archive_uri", "archived_bytes"}
+	sets = ", ".join(
+		f"{c} = COALESCE(EXCLUDED.{c}, runs.{c})" if c in keep else f"{c} = EXCLUDED.{c}"
+		for c in cols
+		if c != "run_id"
+	)
+	stmts: list[Statement] = [
+		(
 			f"INSERT INTO runs ({', '.join(cols)}, updated_at) "
 			f"VALUES ({', '.join('%s' for _ in cols)}, now()) "
-			f"ON CONFLICT (run_id) DO UPDATE SET "
-			+ ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c != "run_id")
-			+ ", updated_at = now()",
+			f"ON CONFLICT (run_id) DO UPDATE SET {sets}, updated_at = now()",
 			tuple(run[c] for c in cols),
 		)
-		tables = ["run_stages", "calls", "run_papers", "stage_events"]
-		if rows.artifacts is not None:
-			tables.append("artifacts")
-		for t in tables:
-			conn.execute(f"DELETE FROM {t} WHERE run_id = %s", (run_id,))
-		_upsert(conn, "papers", rows.papers, ("arxiv_id",))
-		_upsert(conn, "run_stages", rows.stages, ("run_id", "stage"))
-		_upsert(conn, "calls", rows.calls, ("run_id", "seq"))
-		_upsert(conn, "run_papers", rows.run_papers, ("run_id", "arxiv_id"))
-		_upsert(conn, "stage_events", rows.events, ("run_id", "seq"))
-		if rows.artifacts is not None:
-			_upsert(conn, "artifacts", rows.artifacts, ("run_id", "path"))
+	]
+	tables = ["run_stages", "calls", "run_papers", "stage_events"]
+	if rows.artifacts is not None:
+		tables.append("artifacts")
+	stmts += [(f"DELETE FROM {t} WHERE run_id = %s", (run_id,)) for t in tables]
+	stmts += _insert("papers", rows.papers, ("arxiv_id",))
+	stmts += _insert("run_stages", rows.stages, ("run_id", "stage"))
+	stmts += _insert("calls", rows.calls, ("run_id", "seq"))
+	stmts += _insert("run_papers", rows.run_papers, ("run_id", "arxiv_id"))
+	stmts += _insert("stage_events", rows.events, ("run_id", "seq"))
+	if rows.artifacts is not None:
+		stmts += _insert("artifacts", rows.artifacts, ("run_id", "path"))
+	db.batch(stmts)
