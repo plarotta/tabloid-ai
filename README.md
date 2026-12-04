@@ -186,6 +186,28 @@ went unrecorded under the old rule, and the next window opened at **14 days and
 In Actions it persists through the cache; a cache miss falls back to the 4-day
 window, which overlaps rather than breaks (D25).
 
+## Run storage
+
+`runs/<id>/` is the working directory, and it is gitignored: runs do not belong
+in git. With credentials set (see `.env.example`), every `pipeline run` also
+copies its run out (D53):
+
+- **Files** to a Cloudflare R2 bucket at `runs/<id>/<path>` (free up to 10 GB,
+  ~85 runs). The render's scratch frames are left out.
+- **A queryable catalogue** to Postgres (Neon or Supabase free tier): runs,
+  per-stage status and cost, every billed call, shortlisted and featured
+  papers, and the archive's file list. Try `SELECT * FROM run_summary`.
+
+```bash
+pipeline storage-check            # verify credentials, create the tables
+pipeline sync --run 2026-12-04    # back-fill or retry one run (idempotent)
+pipeline pull --run 2026-12-04    # restore an archived run to runs/
+pipeline pull --run 2026-12-04 --only output/
+```
+
+Without credentials nothing changes: runs stay local and each backend logs one
+warning. Install with the `storage` extra (`uv pip install -e '.[storage]'`).
+
 ## How it is organised
 
 Every stage writes to `runs/<date>/<stage>/` and reads only from disk. Stages

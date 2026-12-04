@@ -269,6 +269,39 @@ class UploadConfig(StrictModel):
 	poll_interval_seconds: float = 20.0
 
 
+class StorageConfig(StrictModel):
+	"""Where a run goes once it leaves this machine (D53).
+
+	`runs/<id>/` stays the working directory: every stage still reads and writes
+	there. These two switches copy it out, and each one is a no-op, with one
+	warning, until its credentials are in the environment - so a laptop with no
+	accounts runs exactly as before. A failed sync never fails the run; the
+	local copy is intact and `pipeline sync --run <id>` retries it.
+	"""
+
+	# Upload the run's files to an S3-compatible bucket (Cloudflare R2). Needs
+	# R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET; or
+	# S3_ENDPOINT_URL in place of the account id for another S3 provider.
+	archive: bool = True
+	# Record runs, stages, calls, papers and archived files in Postgres. Needs
+	# DATABASE_URL.
+	database: bool = True
+	# Objects land at <prefix>/<run_id>/<path inside the run dir>.
+	prefix: str = "runs"
+	# Run-relative paths left out of the archive (fnmatch, `*` crosses `/`).
+	# The defaults are the render's scratch space and its copies of what
+	# `output/` already holds: ~47 MB of a ~160 MB run, all rebuilt by
+	# `--from render`.
+	exclude: list[str] = Field(
+		default_factory=lambda: [
+			"render/_work/*",
+			"render/*.mp4",
+			"enrich/*/_work/*",
+			"*.tmp",
+		]
+	)
+
+
 class Config(StrictModel):
 	fetch: FetchConfig
 	shortlist: ShortlistConfig
@@ -282,6 +315,7 @@ class Config(StrictModel):
 	render: RenderConfig = Field(default_factory=RenderConfig)
 	package: PackageConfig = Field(default_factory=PackageConfig)
 	upload: UploadConfig = Field(default_factory=UploadConfig)
+	storage: StorageConfig = Field(default_factory=StorageConfig)
 
 	def model_for(self, stage_key: str) -> ModelSpec:
 		try:

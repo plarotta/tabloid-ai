@@ -288,3 +288,22 @@ upload:
   max_retries: 5
   poll_timeout_seconds: 900
   poll_interval_seconds: 20
+
+# Where a run goes once it leaves this machine (D53). runs/<id>/ is still the
+# working directory; these copy it out at the end of every `pipeline run`. Each
+# is skipped, with one warning, until its credentials are set (.env.example),
+# and neither can fail a run: `pipeline sync --run <id>` retries.
+storage:
+  # Run files to the R2 bucket, at <prefix>/<run_id>/<path>. ~115 MB a run
+  # after the exclusions below, so R2's 10 GB free tier holds ~85 runs.
+  archive: true
+  # Runs, stages, calls and shortlisted papers to Postgres. ~0.1 MB a run.
+  database: true
+  prefix: runs
+  # Left out of the archive: the render's scratch frames and its copies of the
+  # mp4s already in output/. `--from render` rebuilds both.
+  exclude:
+    - "render/_work/*"
+    - "render/*.mp4"
+    - "enrich/*/_work/*"
+    - "*.tmp"
