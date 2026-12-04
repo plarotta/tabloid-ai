@@ -1,0 +1,110 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "assets/figures/35games5x7.pdf",
+    "caption": "The 35 games on which we evaluate Lumine 2, covering a wide spectrum of genres, gameplay styles, mechanics, and worlds, such as open-world role-playing, action, shooting, racing, survival, and management games. The top three rows show games seen during training, while the bottom two rows show games unseen during training",
+    "label": "fig:35games5x7",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "assets/figures/lumine2_history.pdf",
+    "caption": "Overview of the Lumine 2 model. Built on Qwen3.5-9B, Lumine 2 combines an episodic history of reasoning episodes spanning minutes with a recent history of consecutive observations to output textual keyboard and mouse actions. At each step, it adaptively decides whether to reason before acting or emit actions directly for efficient real-time control",
+    "label": "fig:model-overview",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "assets/figures/data_diversity_collage.pdf",
+    "caption": "Composition of the released primary gameplay dataset. (a) Recording hours by game. Tile area is proportional to recording hours, and color indicates primary genre. The nine Call of Duty titles share a single tile; games with fewer hours whose titles do not fit in (a) are shown as numbered tiles and identified in (b). (b) Key to the numbered tiles in (a), grouped by primary genre with each game's rounded recording hours. (c) Share of games and recording hours in each primary genre, with game counts and rounded hours shown beside the bars. Each game is assigned one primary genre according to its dominant gameplay loop",
+    "label": "fig:data-diversity-collage",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "assets/figures/training_format_mixture.pdf",
+    "caption": "Training sample formats and data mixture. (a) Continual pretraining samples are trajectories of observation--action pairs, with loss applied only to actions. (b) Reasoning samples begin with the episodic history, which is excluded from the loss, followed by the recent history: observation--action pairs that end with the next thought, where the loss covers both actions and reasoning. (c) Token mixture of continual pretraining during training: gameplay demonstrations, game instruction-following data, a small amount of game reasoning data, and general multimodal data",
+    "label": "fig:training-sample",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "assets/figures/history_sliding_a_v9.pdf",
+    "caption": "SASH context management in Lumine 2. (a) SASH pictures the context as a double-hung window. Below the protected system prompt, the upper sash holds the sparse episodic history of reasoning episodes, each keeping the observation, reasoning, and action of one reasoning turn. The lower sash holds the recent history of observation--action turns, which grows by one turn per step and traces a sawtooth: a sawtooth reset discards all of it at once whenever the model produces a new thought or the segment reaches context threshold. On a new thought, that turn is first promoted into the upper sash as the newest episode, and once the upper sash is full, the oldest episode slides out. (b) Step-by-step evolution of the context, with the upper sash limited to three episodes for illustration. From t=53, the model acts directly, appending observation--action turns to the recent history. At t=71, it generates a thought, forming a new reasoning episode E_2; at t=72, E_2 is promoted into the episodic history and a sawtooth reset discards turns 53--70. The next thought, at t=158, forms E_3; at t=159, E_3 is promoted, a sawtooth reset discards turns 72--157, and E_0 slides out of the full episodic history",
+    "label": "fig:sash-window",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "assets/figures/latency_breakdown-paired.pdf",
+    "caption": "Matched 20-token action-turn latency breakdown (left) and peak GPU memory (right) at 123K context (1280 720 input) on RTX 5090 D v2 and H100 NVL. Latency is split into ViT encode, LLM prefill, decode, and host/runtime (CPU frame decoding/preprocessing, tokenization, detokenization, and per-turn orchestration); speedups are relative to R0 on the same hardware. Both GPUs apply the same optimization stages R1--R3, reaching 156\\,ms (4.79, 14.1\\,GB) on RTX 5090 and 100\\,ms (5.55, 14.2\\,GB) on one H100. Scaling out to two H100s with TP=2 further reduces latency to 73\\,ms (7.59; 1.37 over single-GPU R3) at 9.0\\,GB per GPU. All memory bars report uniform PyTorch peak allocated memory at 123K inference (excluding 36\\,MB of raw NVLink IPC buffers on TP=2); remote deployment adds 7\\,ms of network overhead",
+    "label": "fig:latency-breakdown",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 7,
+    "file": "figures/fig07.png",
+    "original_ref": "assets/figures/context_scaling-v3.pdf",
+    "caption": "Controlled turn latency from 1K to 123K cached tokens (1280 720 input, n=30 snapshot-rewind turns per point) on RTX 5090 D v2 (standalone), one H100 NVL (TP=1, used across Section), and two H100 NVL GPUs (TP=2). Lines show the mean; bands show mean--p95 for action turns (20 tokens) and p25--p75 for reasoning turns (65 tokens). Action turns stay within the 200\\,ms (5\\,Hz) budget (shaded) on every tier across the full context range, reaching 156, 100, and 73\\,ms at 123K. Reasoning turns stay within budget only on two H100s",
+    "label": "fig:context-scaling",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 8,
+    "file": "figures/fig08.png",
+    "original_ref": "assets/figures/eval_task_panels.pdf",
+    "caption": "Starting states of the five controlled evaluation tasks. (a) Five early-game bosses in Black Myth: Wukong. (b) Single- and multi-target Aim Botz settings in Counter-Strike 2. (c) Minimap navigation from Temple Isle to Novigrad harbor in The Witcher 3. (d) Single-lap driving in Forza Horizon 5. (e) Five menu operations in The Witcher 3. Yellow boxes in (e) are overlaid for visualization to mark the target scoring regions and are not shown to the agent; in-game interfaces are in Chinese",
+    "label": "fig:eval-tasks",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 9,
+    "file": "figures/fig09.png",
+    "original_ref": "assets/figures/scaling_curves.pdf",
+    "caption": "Scaling analysis of the Lumine 2 base model during continual pretraining. (a) Training loss over three epochs. (b) Primary metric of each of the five capabilities across checkpoints; error bars show one standard deviation. (c) Behavior changes behind the trends in (b). The gray region covers epochs 2 and 3",
+    "label": "fig:quant-curves",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 10,
+    "file": "figures/fig10.png",
+    "original_ref": "assets/figures/eval_gallery_indomain-1.pdf",
+    "caption": "In-domain evaluation games. The first four panels are the focal games, which each contribute more than 500 hours of demonstrations and tens of hours of reasoning annotations; the remaining games appear only in continual pretraining, with tens to a few hundred hours of demonstrations without reasoning annotations",
+    "label": "fig:eval-gallery-indomain",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 11,
+    "file": "figures/fig11.png",
+    "original_ref": "assets/figures/progress/progress_cyberpunk_dependencies.pdf",
+    "caption": "Full playthrough timeline of Cyberpunk 2077. Lumine 2 completes 43 quests in 23.7 hours and reaches The Devil ending. Each row is one quest with its duration and deaths; colors mark questlines",
+    "label": "fig:progress_cyberpunk",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 12,
+    "file": "figures/fig12.png",
+    "original_ref": "assets/figures/progress/progress_spiderman2_dependencies.pdf",
+    "caption": "Full playthrough timeline of Marvel's Spider-Man 2. Lumine 2 completes all 33 main missions in about 23 hours. Each row is one mission; colors mark the playable character, and hatching marks a 3h 55m stall",
+    "label": "fig:progress_spiderman2",
+    "converted": true,
+    "source_format": "pdf"
+  }
+]

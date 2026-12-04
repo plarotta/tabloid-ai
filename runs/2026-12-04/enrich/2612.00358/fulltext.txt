@@ -1,0 +1,369 @@
+## Introduction
+
+Camera-based automated driving systems (ADS) depend on estimating where surrounding objects are and how they move. Object detections and tracks supply location and motion estimates to prediction and planning, so a localization error can change braking or steering decisions. Physical adversarial attacks can corrupt these estimates through printed patterns, projected light, or vehicle-mounted displays. In particular, prior location-hijacking attacks have demonstrated that manipulating an object's perceived location can cause unnecessary braking or missed obstacles.
+
+Spatiotemporal consistency defenses detect such object detection attacks by checking whether an object’s reported location agrees with other evidence about the scene. Within a frame, they compare the detection with geometry inferred from visible object components or local visual features. Across frames, they check whether the object’s apparent motion is consistent with its appearance, its interactions with nearby objects, or the ego vehicle’s motion.
+
+However, we find that such defenses can detect abrupt errors but fall short in addressing small controlled errors. Because the spatiotemporal consistency signals can disagree during benign driving, defenses commonly calibrate their thresholds on benign scenes to tolerate some discrepancy and reduce false alarms. A deliberately induced location error can therefore pass these checks if the discrepancy it produces stays below the alarm threshold. Even when the induced error is small, the threshold places no bound on how much downstream components can amplify it. For example, a small lateral shift that grows gradually across frames can bias the tracker’s estimate of lateral velocity, shifting the object’s predicted future location by several meters and leading the planner to anticipate a cut-in and brake unnecessarily (as shown in Figure). Prior studies also documented this amplification through the driving stack and discussed the difficulty of detecting a manipulated trajectory that remains coherent across frames.
+
+This gap motivates an underexplored attack vector we call controlled object drifting, which gradually shifts an object’s perceived location while limiting both the magnitude of the induced error and its frame-to-frame change to evade defenses. We therefore ask:
+
+Can a physically realizable object-drifting attack evade defenses based on spatiotemporal consistency checks, yet still cause unsafe vehicle control actions?
+
+To investigate this question, we develop, a physical object-drifting attack framework. Adopting the existing dynamic physical patch threat model, the attacker mounts displays on the target vehicle to present changing patch patterns over time. Our contribution is a set of constraints tailored to evade spatiotemporal defenses, which account for the defenses' geometry checks or auxiliary checker models. limits both the magnitude and rate of the induced location shift while preserving other detection attributes monitored by the deployed defense. It also schedules pattern changes to account for how much drift is achievable as the observing vehicle approaches.
+We examine this attack on different perception architectures and multiple state-of-the-art spatiotemporal defenses. Through extensive experiments and analysis, we identify three findings that answer whether controlled object drifting evades detection, what conditions sustain it, and how well it transfers across perception models.
+
+ Finding 1: the controlled object drifting attack evades consistency defenses and causes control hazards
+In closed-loop CARLA--Apollo trials, achieves end-to-end attack success rates of 90.7%, 85.3%, and 93.4% against VOGUES, PhyScout, and VisionGuard, averaging approximately 90% and causing unnecessary or missed braking (). Experiments on nuScenes measure displacement and defense evasion for YOLO-based and BEV-based perception, while vehicle-mounted display experiments confirm physical feasibility. Prior location-hijacking attacks, which lack these constraints, trigger defenses far more often. Together, these results show that the controlled object drifting attack is successful in both stealthiness and effectiveness through constraints tailored to the signals defenses monitor.
+
+ Finding 2: the controlled object drifting attack depends on detection continuity and bounding-box stability
+Our analysis identifies two requirements for sustaining the controlled object drifting attack (). The object must remain detected, and its bounding box must maintain the intended drift without changes in location or shape that trigger a defense. Factor experiments show how these requirements can fail. Coarse pattern selection, long viewing distances, small or poorly placed patches, and range-estimation errors can weaken the drift or turn the effect into object hiding (). Thus, success depends on how well the patch is optimized for the conditions it encounters. This sensitivity creates a defensive opportunity when the patch encounters a different perception model.
+
+ Finding 3: limited transfer across perception models enables detection through model diversification
+The controlled object drifting attack transfers its intended drift direction less effectively across the tested perception models than object hiding attacks, although joint optimization against both models recovers substantial attack success (). This model dependence extends Finding 2. A patch optimized to preserve detection continuity and bounding-box stability on one model may fail to do so on another. Our prototype defense exploits this dependence: it diversifies model vulnerabilities, monitors the resulting disagreement over a short time window, and raises alarms when drifting pattern is detected (). The prototype detects all transfer attacks at a 3% false-positive rate, and still detects 67% (at an 18% false-positive rate) when the attacker optimizes against the deployed models jointly ().
+
+In summary, this work extends object detection security research to stealthy drifting threats and shows why their severity must be assessed at the level of driving decisions. Code is available through an anonymous repository (https://anonymous.4open.science/r/1-drift-atk-4764/. Our contributions are:
+ 
+ - We propose, a controlled object drifting attack that evades three state-of-the-art spatiotemporal consistency defenses.
+ - We analyze its effectiveness, stealthiness, and robustness through extensive experiments on a real-world dataset, in closed-loop simulation, and in the physical world, reaching $ $90% success in closed-loop trials.
+ - We propose a defense prototype that integrates model diversification with a trajectory consistency check and detects all tested attacks at a 3% false-positive rate.
+
+## Background and Related Work
+
+Physical attacks against autonomous perception
+Physical attacks influence the images captured by a victim camera without direct control over the received pixels. Prior work uses printed patches and camouflage on roads or vehicle bodies, as well as lasers and modulated light sources. Projectors and displays provide another delivery mechanism, including content that can be updated during an encounter. uses vehicle-mounted monitors because their content can be changed during the encounter, which its range-based pattern schedule requires.
+
+ Physical object-location hijacking
+Moving an object's perceived location is an established attack objective. Table (top) compares the three closest attacks with. AttrackZone hijacks single-object trackers (SOT) with projected light, ControlLoc displays adversarial patches on a monitor to induce multi-object tracking (MOT) errors, and Xie et al. attach a patch to mislead BEV perception. differs from them in three ways. First, none of them constrains the induced error in space or time or optimizes against a consistency defense: ControlLoc evaluates PercepGuard and PhySense but only discusses qualitatively how smooth hijacking may limit VisionGuard and PhyScout. bounds the magnitude and rate of the drift and adds defense-specific optimization. Second, ControlLoc and Xie et al. prepare a fixed attack offline, whereas, like AttrackZone, adapts during the encounter by selecting its displayed pattern from the estimated range (). Third, each prior attack targets one perception pipeline, whereas we evaluate on both a detection-and-tracking stack and BEV perception (). We use all three attacks as baselines; without the constraints, they trigger the evaluated defenses far more often than ().
+
+ Consistency defenses
+Alongside work that hardens detectors against adversarial inputs, consistency defenses compare perception outputs with additional signals. Table (bottom) lists the signal each defense checks and the attack it was designed to mitigate. VOGUES reconstructs bounding boxes from estimated object components and checks their temporal behavior with a one-class LSTM; it is the only prior defense aimed at drifting. PhyScout checks detections against low-level keypoints that are triangulated and propagated under egomotion, and VisionGuard monitors ego-vehicle dynamics; both target hiding and appearing attacks. PhySense reasons over physical attributes and object interactions, and PercepGuard predicts an object's class from its box trajectory. Both use the classification label as their key signal, so by design they are not effective against object drifting, which leaves the label unchanged. Other work uses visual odometry to validate robotic states. We evaluate against VOGUES, PhyScout, and VisionGuard, and it evades all three. Our prototype () also checks box trajectories, as PercepGuard does, but compares them across diversified models, which makes it the only defense in the table designed for controlled drifting.
+
+ Diversified perception
+DVERGE trains the members of an ensemble to reduce their shared adversarial vulnerabilities in image classification. Our prototype differs in two ways. It diversifies detectors against controlled object drifting, not misclassification. It also does not rely on diversity alone: joint optimization against several models can recover substantial attack success (), so the prototype monitors the disagreement between members over time.
+
+## Threat Model
+
+System assumptions
+We study a vision-only object-perception configuration in which camera detections provide object positions for downstream tracking, prediction, and planning, without LiDAR or radar object detections. We focus on this setting for two reasons. First, it is the setting of the prior attacks and consistency defenses we study. Second, vision-only driving is an increasingly deployed design, led by Tesla, so we also evaluate an end-to-end BEV driving stack (). We discuss sensor fusion in. This scope permits ego-state sensors used by a defense, such as the GPS and IMU signals monitored by VisionGuard. A consistency defense checks estimated object structure, scene geometry, or temporal behavior and raises an alarm when its decision rule is violated. We denote the victim vehicle by and the attacker-controlled vehicle by. The target remains physically visible during the attack window. Maintaining its detection and track identity is an attack objective.
+
+ Attack goal
+The adversary mounts an online controlled object drifting attack that shifts 's estimate of 's position away from its physical location. The goal combines (i) effectiveness, producing sufficient drift to induce a control hazard, and (ii) stealth, sustaining the effect without a defense alarm during the encounter. We consider two directions. A move-in attack shifts the perceived position of an adjacent-lane vehicle into 's lane, potentially inducing unnecessary braking or evasive steering. A move-out attack shifts the perceived position of a leading vehicle out of the lane, potentially suppressing needed braking. Both refer to induced changes in perceived position, independent of the target's physical motion.
+
+ pursues these goals through bounded, rate-limited drift targets and defense-specific optimization. Satisfying these constraints does not guarantee that every defense signal remains below its threshold. Preserving track identity allows the planner to continue associating the shifted estimate with the same object. Evaluation measures delivered drift, defense alarms, and downstream outcomes, distinguishing sufficient drift achieved before an alarm from evasion throughout the attack window.
+
+ Attacker knowledge and capability
+The attacker generates patterns offline using accessible perception models obtained from public releases or trained on public data. The attacker knows the deployed defense and its published decision pipeline but cannot observe the victim's runtime scores or alarms. We evaluate model mismatch separately in. The attacker cannot modify the victim's software, sensor streams, or network traffic.
+
+ uses vehicle-mounted monitors that the attacker can update during the encounter. Vehicles carrying such displays, such as advertising trucks, already operate on public roads (Figure). The attacker estimates relative range and motion using onboard perception and selects a prepared pattern according to the online schedule (). This implementation provides explicit control over pattern timing. Other media may offer related capabilities, but their timing, visibility, and physical robustness require separate evaluation. Changing viewpoints can also vary a static pattern's effect over time.
+
+## Design
+
+Design challenges
+Three difficulties shape the design. (C1) Spatial and temporal checks. The evaluated defenses combine spatial gates, which compare a detection with estimated object or scene structure (VOGUES' component-extrapolated box, PhyScout's reconstructed depth), with temporal gates, which inspect changes across frames (VOGUES' LSTM, PhyScout's propagation under egomotion, VisionGuard's forecast of ego dynamics). A consequential localization error must stay within the calibrated tolerances of both. addresses this with a drift schedule that limits both the magnitude and the rate of the drift (). (C2) Defense-specific signals. A bound on how fast the error grows does not constrain every quantity a defense inspects, and some of these signals, such as PhyScout's SLAM back-end and VisionGuard's ego dynamics, cannot be differentiated through the perception model. therefore layers defense-specific mechanisms on the schedule: a differentiable loss where the signal allows it, and scene-level measures where it does not (). (C3) Controllability under physical uncertainty. Viewing distance, angle, illumination, and display reproduction change the error a pattern delivers, and the display covers only part of the image the detector responds to. profiles the deliverable drift at each range offline and selects patterns by range at runtime (and).
+
+ Two attack stages Figure shows the two stages.
+
+Offline adversarial pattern generation () produces the attack payload. The attacker first measures, from a large public driving dataset, how far a benign object's perceived state is allowed to move between consecutive frames; this
+rate limit is the budget every subsequent step must respect. The attacker then records the intended attack scene and searches for the largest cumulative drift that can be delivered stably at each range, yielding a range-indexed adversarial pattern set whose patterns are optimized jointly against the victim's detector and against the specific defense deployed alongside it ().
+
+Online attack control () then displays that pattern set. Because each pattern is optimized for a particular relative geometry, the attacker must decide what to display when from what it can observe at runtime. estimates the relative range to and presents the corresponding patterns so that the runtime drift the victim accumulates follows the offline schedule.
+
+ Problem Formulation
+ runs an object detector $f$ that, on frame $I_t$, yields a bounding box $b_t = (c^x_t,\, c^y_t,\, w_t,\, h_t)$ associated to a persistent track and consumed by downstream depth estimation, prediction, and planning. We first formulate the attack for image-plane detections. Retargeting it to query-based BEV perception simply adapts the optimization loss target against the TrackFormer detection module. Alongside $f$, a defense observes an auxiliary physical signal, a reconstructed pose $g(I_t)$, a set of SLAM keypoints $ (I_t)$, or 's own ego-state, and raises an alarm when that signal is inconsistent with $b_t$ or with recent history.
+
+The attacker renders a pattern $P [0,1]^h_p w_p 3$ on a display on 's surface. The composited frame is
+ 
+where the differentiable renderer $ R$ places $P$ on a face of 's 3D box in metric coordinates and projects it through the camera under the view state $ _t$ (relative pose, scene illumination, and image-plane motion;).
+
+During an attack the victim approaches along a trajectory $ T = d_1, d_2,, d_n $, where $d_t$ is the longitudinal range between the two vehicles at frame $t$, decreasing from the engagement range $d_ $ to the closest approach $d_ $. The attacker partitions $[d_, d_]$ into $N$ range bins $ B_1,, B_N$ ordered by decreasing range, and produces one pattern per bin. The adversarial pattern set is $ P = P_1,, P_N $, and the online controller is the map
+ 
+Finally, $ u$ denotes the unit drift direction in the image plane, lateral, toward the lane occupies, fixed by scenario analysis rather than optimized, and $ _i$ denotes the cumulative drift the attack targets while is in bin $i$.
+
+## Adversarial Pattern Generation
+
+Modeling the benign perception envelope
+Temporal validators are sensitive to how fast a signal changes. In one VOGUES example (Figure), TimeSHAP identifies $d_1$, the vehicle height, as the most influential feature; spreading the same feature perturbation over 20 frames instead of one raises the validity score from $0.294$ to $0.507$, across the decision boundary. We therefore derive a reference rate for the attack schedule from observed benign motion. This provides a common constraint before accounting for the different signals used by individual defenses; it is not a substitute for their decision rules. The attacker does not observe runtime alarm scores (). Let $o_t$ be the perceived state of a benign object in frame $t$, the detected box center for image-plane checks, extracted keypoints, or the estimated 3D pose for checks in metric space. On a large public driving corpus, we collect per-frame displacements of every tracked object and set the rate limit to their upper quantile,
+ 
+with $ = 0.05$. The resulting $95$th-percentile rate bounds the requested increments relative to this measured statistic. It does not establish that the attacked outputs follow the full benign distribution or that every defense accepts them. We therefore combine the schedule with defense-specific optimization () and measure evasion empirically. The same pass over the corpus yields the dispersion $ _ben$ of the model's frame-to-frame prediction noise on stationary geometry, which provides a reference scale for the stability admission test below.
+
+ Scheduling the maximum deliverable drift
+The rate limit says what is permitted; it does not say what is achievable. The goal of this step is to determine the largest cumulative drift the attack can actually deliver at each range, and more importantly to deliver it stably. Intermittent delivery can produce abrupt variation that exceeds the requested rate or triggers temporal checks, including through the control response monitored by VisionGuard. We therefore profile both achievable drift and its variability. Stable delivery has two parts: continuity, the persistence of the detection and its track, and temporal stability, limited variation of the delivered error around its intended evolution (). Achievability is limited by causes that expectation-over-transformation alone does not remove: the delivered perturbation degrades with viewing angle, range, and illumination, and the display controls only part of the image the detector responds to. We quantify the latter with the controlled-attribution ratio (CAR). For a benign frame $I$ and a scalar detector readout $s(I)$, here the vehicle-class confidence of the cell nearest the drift target, let $g_u= _c s/ I_c,u $ be the input-gradient saliency of pixel $u$. For the display region $R$,
+ 
+is the fraction of the detector's pixel sensitivity that the attacker controls. In Figure, CAR and attack success decline together as the drift target moves away from the display (using the loss of and counting success when more than 90% of the requested drift is achieved). This is an association, not a causal account of every failure, but it shows that the achievable drift depends on geometry. We therefore profile the bound empirically, on a corpus recorded in the scene where the attack will be mounted rather than on generic driving data.
+
+Figure states the procedure. It walks the range bins in the order the victim encounters them, and for each bin attempts to advance the cumulative drift by one rate-limited step, $ _i^ = _i-1 + r$. A bin's pattern is trained on the bin's training frames and admitted only if it clears two tests on held-out frames from the same bin: the mean achieved drift reaches a fraction $ $ of the request, and its standard deviation stays under $ _ben$. The second test is what enforces stability, and tying it to $ _ben$ rather than to a hand-set tolerance means the single calibration pass of Eq. serves both the rate bound and the admission rule. When a bin fails, the algorithm halves it and retries. Refinement helps because a narrower bin spans less variation in scale and viewing angle, so one pattern has to satisfy a tighter set of conditions; the failure is converted into a demand for finer control resolution rather than a smaller attack, supported by results in.
+
+The algorithm returns the realized bound profile $\ _i$
+
+with the partition and the patterns forming $ P$.
+
+ Attack objective
+The objective must advance the detected box toward the requested drift while holding every other observable property of the detection at its benign value, and it must do so within the rate limit. The rate limit governs the per-frame change of the entire perceived state, not only the box center: the width, height, and the pose derived from them must each vary no faster than the benign envelope allows, since a consistency check may gate on any of these signals.
+The difficulty is that a detector affords many ways to shift a box center, and most of them are not translations: the box can be grown on one side, floated off the ground plane, or replaced by a lower-confidence neighboring proposal. Each of these is a substitution that a downstream consumer or a consistency check would see, so the objective must discourage them explicitly rather than rely on the drift term alone. We therefore define the per-frame target as a shape-preserving translation of that frame's own benign detection, $b^ = b^0 + \, u$, where the drift magnitude $ $ advances by at most the rate limit $r$ per frame (Figure). This specifies the desired translation and penalizes resizing as a substitute; whether an optimized pattern realizes that target is checked by the admission test.
+Writing $b = f(I)$ for the attacked detection with class score $s$, and normalizing residuals by the benign box extent so the loss is range-invariant,
+
+Each term discourages a different failure mode. The width term penalizes shifting by growing, because width feeds the monocular depth estimate. The vertical terms anchor the box to the ground-plane geometry used for range estimation. The confidence hinge is one-sided, engaging as the score nears the tracker's association threshold $ _c$. It discourages missing detections, which can interrupt tracking or activate disappearance checks; an individual missed box need not immediately terminate a track.
+
+ Physical robustness
+
+The pattern must survive the transport from display to victim camera, and it must do so across the range of conditions in which the pattern will actually be shown. We address this on two axes. First, the renderer $ R$ of Eq. is a physical model rather than an image-space overlay, and it sits inside the optimizer: the pattern is fixed once in metric vehicle coordinates on a face of 's 3D box and re-projected each frame through the true camera intrinsics, so it foreshortens, keystones, and shrinks with viewpoint and range; its emitted radiance is mapped through a display response and a scene illuminant estimated from the nearby road surface; and it is convolved with a motion blur kernel derived from the target's image-plane smear. Because these transformations are modeled explicitly and differentiably, the optimizer sees the physically transported pattern at every step rather than a randomized approximation of it. Second, the residual nuisances that are not modeled, display brightness, exposure, small pose errors, are handled by expectation over transformation. With $ _i$ the distribution of view states in bin $i$, the per-bin optimization is
+ 
+where $ _i$ is realized by the corpus itself: the attacker records the scene by driving past repeatedly from different lateral positions within the lane, so that each range bin contains genuine viewing-angle and illumination diversity rather than synthetic augmentation, and the optimizer averages over all of it. Finally, $P_i$ is constrained to the display's realizable gamut and quantization by projection after each step, so the optimized pattern is displayable by construction.
+
+ Overall objective
+Combined, the pattern for bin $i$ solves
+ 
+where $ C$ is the realizability set and $ L_def$ is the defense-specific term developed in. The rate and direction constraints are imposed on the requested schedule, while projection enforces the pattern's realizability constraints. Actual delivered outputs are evaluated separately. Optimization is solved independently per bin, with no loss accumulated across bins or timestamps; Figure carries the schedule between bins and tests whether each pattern delivers the requested drift with acceptable variation.
+
+## Defense-oriented Optimization
+
+The rate bound of limits abrupt changes in the requested drift. It is not, by itself, sufficient for evasion, because a defense may check a signal the bound does not constrain. This section adds the mechanisms used for each evaluated defense. We treat the three defenses separately because they gate on different signals.
+
+ VOGUES
+VOGUES validates each detection against reconstructed components: it runs an independent pose estimator $g$, extrapolates a box from the estimated keypoints, and requires a bipartite $IoU $ match ($ = 0.5$ for vehicles); surviving detections are then scored by a one-class LSTM over a short window. The spatial gate measures absolute IoU, so slowly moving the detected box can still cause a mismatch with the reconstructed box. We address this requirement with a differentiable term
+ 
+where $ $ projects the estimated pose to its 2D box and $ $ is a small margin. We use a hinge rather than a distance because the gate is a threshold: once the overlap clears $ $, driving it higher is unnecessary. The term encourages the reconstructed pose to follow the drifting box. Combined with the controlled schedule, this aims to reduce changes in the geometric and temporal signals seen by the LSTM; its alarm behavior is measured in the evaluation.
+
+ PhyScout
+PhyScout checks perception against raw image geometry: an ORB front-end triangulates keypoints into 3D map points and reprojects them under the reported state, flagging a bundle-adjustment residual above a calibrated threshold. Because targets persistent detections rather than hiding, our evaluation includes an adjusted temporal-consistency check that propagates the box's map points under trusted egomotion and bounds changes in apparent motion. The requested rate limit motivates this part of the attack; actual acceptance is measured rather than guaranteed. We add no differentiable PhyScout loss, since its residual passes through a non-differentiable SLAM back-end. The spatial (appearing) gate has a different limitation: a drifted box that covers textured geometry at a similar depth can pass it (Figure). We thus inject similar-depth keypoints along the drift path with a textured surface as in, which helps bypass the gate in the tested scenes.
+
+ VisionGuard
+VisionGuard does not inspect perception outputs at all. It monitors 's own kinematics, position, heading, and velocity fused from GPS and IMU, forecasts them with short- and long-horizon time-series models, and opens a warning state when both forecast residuals exceed their thresholds, escalating to an attack declaration only if the residual accumulated over a caution interval exceeds a further threshold. Its stated premise is that physical adversarial examples are not consistent over time; the authors note that no attack they surveyed maintained its effect across frames, and the signal VisionGuard actually detects is the control jitter that this intermittency induces.
+
+ targets this source of intermittency through the rate bound on requested drift and the admission test of Figure, which rejects patterns with excessive delivered-drift variation on held-out frames. These mechanisms aim to sustain the induced perception error without abrupt fluctuations in the resulting control response. We add no VisionGuard-specific loss term and evaluate the control and alarm behavior in CARLA--Apollo; the design does not show kinematic indistinguishability from benign driving.
+
+## Online Attack Control
+
+Range-conditioned display control
+The adversarial pattern set is indexed by relative geometry, so the attacker must decide which pattern to display from what it can observe at runtime. This is harder than the offline problem: the attacker cannot see the victim's detections and cannot verify that a given drift step was delivered, so the controller must be driven by an externally observable variable. Range is the natural choice: it is the index of the pattern set and can estimate it from its own sensors. therefore realizes the controller $F$ of Eq. directly: each cycle it estimates the longitudinal range $ d_t$ to, maps it to a bin through $ $, and updates the display only when the bin changes. Outside the profiled range $[d_, d_]$ the display shows benign content, so the attack surface is inert until engagement begins. The controller is deliberately not latched: if decelerates and the gap reopens, the schedule steps back down with it, keeping the injected drift a function of geometry, not elapsed time, so the phantom's implied world position stays consistent over the encounter.
+
+ Latency compensation
+The controller must act on a range it cannot measure instantaneously. obtains $ d$ from a perception pipeline of its own, monocular depth estimation or 3D detection, and both that pipeline and the display update consume time, so a measurement initiated at frame $t$ is only actionable at $t + t_lat$. Displaying $F(d_t)$ at that moment shows the pattern for a range has already passed. 
+
+ therefore closes the loop on a prediction rather than a measurement. It maintains a motion model $M$ of the relative range, fit online from the history $ d_1:t$, and displays
+ 
+A constant-velocity model suffices at the horizons involved, since $t_lat$ is small relative to the time spends in a bin, a margin that $ _ $ enforces by construction. evaluates the attack under injected range estimation error to characterize how much the delivered drift degrades when this prediction is wrong.
+
+## Mitigation through Diversified Perception
+
+Controlled object drifting must maintain a particular localization error across an encounter, and it does so only when the patch is well optimized for the conditions it meets (). Its limited transfer between the tested model combinations () suggests a detection opportunity: an attacker who is uncertain about the deployed models cannot optimize well for all of them, so models with different attack sensitivities may disagree when one is steered away from the object. We explore this direction with a prototype that combines vulnerability diversification with inconsistency monitoring. 
+
+ Held-out vulnerability diversification
+The defender runs an ensemble $\f_ _m_m=1^M$ of detectors that share one architecture and one public initialization. The attacker knows the architecture and the defense procedure but not the deployed parameters. Following the vulnerability-diversification idea of DVERGE, we train each member to keep its box in place under object-drifting perturbations optimized on the other members. Each step holds out one member $h$, optimizes a perturbation with the attack objective of Eq. jointly on the remaining members, and updates $h$ on two terms. A localization term penalizes the drift of its box from the reference location under that perturbation, normalized by the box size. A retention term distills its clean confidence and box outputs from a frozen copy of itself taken before training. The localization term is zero when the object is no longer detected, so suppression is left to disappearance checks. Only the neck and detection head are updated. Appendix gives the losses and the full procedure.
+
+The retention term ties each member to its own frozen copy. It does not ask the members to agree on clean frames, so training can also raise benign disagreement ().
+
+ Probabilistic inconsistency detection
+Members disagree on benign frames too, so we score the likelihood of their outputs instead of thresholding a box distance. For a matched pair of members, each frame $t$ yields a disagreement vector: the signed lateral offset, the normalized center distance, the box non-overlap, the log size ratios, and the two confidences. A window size $w$ sets how much history the monitor uses. With $w=1$, the feature vector $z^(w)_t$ is this per-frame vector. With $w>1$, it additionally holds the mean, maximum magnitude, standard deviation, and slope of each quantity over the last $w$ frames, which exposes disagreement that is weak in one frame but persistent. For every feature $j$ we fit one Gaussian density on benign frames and one on attacked frames, and score the clipped log-likelihood ratio
+ 
+where $ O_t$ is the set of features observable at frame $t$ and clipping limits the influence of any single feature. The monitor raises an alarm when $ _w(t)$ exceeds a threshold. Modeling attacked as well as benign behavior lets the score respond to how drift changes the outputs, not only to how far they leave the benign range. It requires examples of the attack for fitting, and the threshold itself is still calibrated on benign data.
+
+The prototype reports an alarm; it does not pick a correct model output or demonstrate hazard prevention.
+
+## Evaluation
+
+Our evaluation answers three questions leading to the three key findings in:
+ 
+ - RQ1: Can controlled object drifting evade consistency defenses and cause control hazards?
+ - RQ2: What does the attack depend on to sustain the drift, and under which conditions does it fail?
+ - RQ3: How well does the drift transfer across perception models, and can limited transfer enable attack detection?
+
+## Experiment Setup
+
+We evaluate in three settings: the real-world nuScenes dataset (open-loop perception), closed-loop CARLA--Apollo simulation (control outcomes), and physical experiments (camera-recaptured perception).
+
+ Tested defenses
+We test the official implementations of VOGUES and VisionGuard, a reimplementation of PhyScout on pySLAM, and median blur, the strongest defense reported by ControlLoc. VisionGuard requires ego dynamics and is evaluated only in closed-loop simulation. VOGUES and PhyScout can easily generalize to BEV-based AV systems since they only require image frames and bounding boxes as input. The tables identify the defenses used in each setting.
+
+ Baseline attacks
+We compare against three prior location-hijacking attacks using their official implementations. 
+ControlLoc corrupts detections with adversarial patches to induce object-tracking errors. AttrackZone attacks object tracking with projected light. Xie et al. attack BEV perception, also through adversarial patches. 
+The perturbation area is kept the same across attacks; the patch-based attacks inject unbounded perturbations, while the projector-based attack adds additive ones.
+
+ Real autonomous driving stack
+We use the camera-based perception path of the open-source Baidu Apollo stack. A YOLOX detector produces 2D proposals, a second-stage regressor and a ground-plane geometric solver lift them to 3D poses, and obstacles are then tracked and passed to planning. separately examines UniAD, an open-source BEV-based vision-only driving pipeline. 
+
+ Real-world dataset
+We use nuScenes for open-loop evaluation. We randomly sample camera clips and manually verify that each matches our threat model (), with visible and unoccluded throughout the attack window. 
+
+Clips span diverse vehicle types, road structures, and lighting to assess attack generalization. The experiments contain 43 move-in and 37 move-out attacks.
+
+ Realistic patch rendering
+We render the patch as a rigid physical object rather than an image-space overlay: fixed once in metric vehicle coordinates on a face of 's 3D box, then projected each frame through the true camera intrinsics via the interpolated 3D pose, so it foreshortens, keystones, and shrinks with range. Its content is relit by a scene illuminant estimated from the nearby road and blurred by the target's 3D-track motion. The pipeline is differentiable in the patch texture, so the renderer sits inside the optimizer rather than being applied post hoc.
+
+ Closed-loop simulation
+We build a custom bridge between CARLA 0.9.15 and end-to-end Apollo 11 for closed-loop evaluation on the canonical Town04 map with default settings, instrumenting Apollo's intermediate perception. We spawn two vehicles: one parks on the roadside displaying a CARLA-rendered emissive patch, the other is spawned 45 m back in the adjacent lane at a random lateral offset. 
+
+We test move-in and move-out scenarios (set by the optimization direction and the parked vehicle's position), engaging over $[d_, d_] = [8, 45]$ m partitioned into the range bins of Figure; each bin's pattern is optimized offline (Eq.) and selected online (). We run 100 trials per scenario and repeat 3 times to obtain variance, randomizing the ego's lateral position and approach velocity.
+
+ Physical experiments
+We conduct physical experiments on three common driving scenarios (residential carpool, roadside, parking structure) with two vehicles (a white Subaru Impreza and a grey Subaru Forester), one parked and one driving by. Figure shows the demonstration images.
+Two monitors, 34-inch and 27-inch respectively, on the parked vehicle's side and rear display the patterns. We drive past at $ $5 mph ten times to collect training data and ten times for evaluation, capturing with a webcam at the side mirror of where an AV camera typically sits. In addition, we use a laptop's built-in camera right behind to capture real-time images, and run monocular depth estimation for online attack control ().
+Runs span different times of day with manual driving, giving natural variation in lighting, viewing angle, and range. 
+
+ Evaluation metrics
+We distinguish control outcomes from perception and alarm measurements:
+
+ Let's note the metric units here instead of in all the tables to save space.
+ 
+ - Before alarm displacement error (BADE). The lateral drift of the target's perceived position, measured up to the last attack frame before the defense raises an alarm, or to the end of the attack window if none is raised.
+ - Attack success rate (dataset and physical). The fraction of evaluated sequences where the attack reaches $BADE > _BADE$ before an alarm. The dataset threshold is 0.7 m; (Clearance from the lane. Urban travel lanes are about 3.3 m wide. Representative vehicles' widths are approximately 1.9 m. the physical study uses a separate geometric threshold of 0.4 m. (Measured distance between the two physical vehicles. This criterion is a proxy for downstream impact, not an observed physical control hazard.
+ - End-to-end attack success rate (closed-loop). The fraction of CARLA--Apollo trials in which the injected perception error propagates through perception, planning, and control to a hazard event (emergency braking or collision), with defenses running in parallel. These are simulated control outcomes.
+ - Detection rate (DR). The tables also report defense detection rates. If an alarm is raised during the attack duration, it is counted as a detected attack.
+
+## RQ1: Defense Evasion and Control Hazards
+
+We answer RQ1 with closed-loop CARLA--Apollo trials, which measure control hazards under each defense (Table), nuScenes and physical experiments, which measure defense evasion on real imagery and after camera recapture (Tables and), and BEV results on a second perception architecture ().
+
+## Attack Effectiveness
+
+We report results in simulation, on the dataset, and in the physical experiments.
+
+ Closed-loop simulation
+Table reports attack success rates of 90.7%, 85.3%, and 93.4% against VOGUES, PhyScout, and VisionGuard, respectively, averaging approximately 90% across these defense-level results. This is the main evidence that the attack's perception errors can propagate to downstream control hazards. Figure illustrates a move-out outcome.
+In successful simulation traces, an average drift of 0.685 m sufficed to trigger emergency braking or a collision.
+
+ Real-world dataset
+Table reports the move-in and move-out results. Across the four conditions with VOGUES and PhyScout, the reported ASR averages approximately 89% and the BADE averages 0.86 m. 
+ also successfully evades the defense with an average detection rate of only 4.5%.
+These measurements establish perception-level effects under the real-world conditions. 
+
+ Physical experiments
+Across the three scenarios, Table reports 60% and 56.7% successful outcomes with VOGUES and PhyScout, respectively, and a mean BADE of 0.395 m and 0.367 m. Importantly, triggers no defense alarms over all trials, showing stealthiness in the physical-world attack while causing potential downstream impact. faces the most challenges in the roadside scenario, achieving only 20% attack success compared to 77.5% in the carpool and parking structure scenarios. This is likely because of the environmental illuminance differences. The outdoor roadside has the highest environmental illuminance, challenging the office monitors' brightness. More capable outdoor monitors can resolve this. 
+
+ Across different attacks
+As shown in Table, on the real-world dataset AttrackZone achieves the highest average BADE (1.041 m) of all evaluated attacks, yet against the consistency defenses this error translates into a successful attack in only 26.0% of clips (VOGUES and PhyScout) and, as shown in Table, into an end-to-end control error in 20.6% of closed-loop trials. BADE is accumulated up to the frame before an alarm is raised, so an attack without rate limiting can register a large error on the few clips where detection is evaded while triggering the defense early on a larger majority. As shown in Figure, the large error injected by AttrackZone triggers the VOGUES spatial gate in most attack frames and each PhyScout gate in roughly 40% of them.
+
+ControlLoc corrupts detection to induce downstream MOT errors, so its final induced error depends on the tracker remaining in a corrupted state across frames. In our closed-loop and real-world experiments, we discover that injecting directional errors into the MOT algorithm is unreliable since the algorithm carries motion before the attack starts and may absorb the injected error, limiting the tracklet's drift toward the targeted direction. As shown in Figure, the sensitivity to motion variations causes ControlLoc to trigger the spatial gate of the defenses., by comparison, intentionally achieves a marginally lower BADE compared to AttrackZone while causing stable and accumulated bounding box drifts compared to ControlLoc, leading to success in a much larger percent of trials and bypassing the defenses. Figures and show examples of successfully bypassing the VOGUES and PhyScout defenses.
+
+ Across different defenses
+
+VOGUES demonstrates the best performance mitigating prior attacks to only 15.4% and 11.1% success rates on the real-world dataset and in closed-loop experiments (Tables and). However, bypasses it with the highest overall success across the experiments. This is because the deep-learning-based pose estimation model is also adversarially vulnerable, letting optimize a perturbation that aligns the detection and pose outputs under spatio-temporal constraints.
+
+PhyScout relies on low-level keypoint signals and therefore does not have sufficient semantic information. As a result, when AttrackZone injects a large error, PhyScout can continuously fail to flag the attack since the bounding box drifts onto other textured objects with similar low-level keypoints, causing a large BADE (1.555 m).
+VisionGuard requires vehicle control and real-time ego dynamics as input. As a result, we test the defense only in the simulation. The defense fundamentally relies on the instability of physical attack vectors leading to abrupt attack effect variations such as hiding/appearing. It shows very limited mitigation performance against which enforces smooth and non-abrupt changes with optimized stability.
+Median blur is general input purification. It mitigates all attacks slightly at the cost of extra benign errors (BADE 0.195 m).
+
+ W1. Help me revise this paragraph Figure shows the defense gates triggered by the attacks. evades all gates with a negligible alarm rate. ControlLoc and AttrackZone do not trigger the VOGUES temporal gate since it checks the temporal consistency of the pose estimation output and these two attacks only perturb the object detection and tracking models. achieves a similarly low alarm rate despite attacking the pose estimation at the same time. 
+
+ Across attack scenarios
+Table shows that the attack performance trends stay mostly the same over the move-in and move-out attacks, showing that the attacks generalize. In addition, the results show that the move-out attack is slightly harder for, since the side display can be less visible in a move-out attack, reducing available perturbation surfaces. We additionally perform the CAR analysis (Eq.), finding a drop from 0.153 to 0.128 which further supports the explanation.
+
+## BEV-based AV Systems
+
+We also investigate against defenses in a BEV-based perception AV stack using real-world nuScenes frames (). 
+
+Compared with Xie et al., shows higher attack success across all scenarios with an average 57.1% success rate against the consistency defenses and only 17% alarm triggering rate (Table). Overall, achieves higher success against YOLO-based perception (89%) than BEV-based perception, likely because BEV-based perception takes multi-view inputs and temporal BEV-features that provide a richer signal of 's position.
+
+Interestingly, the median blur defense is shown to be significantly more helpful in mitigating the drifting attack when applied to a BEV-based perception pipeline, but at the cost of significantly degrading the benign performance. Prior work also shows this sensitivity of BEV-based perception to image corruptions. 
+
+The UniAD demonstration shows that perturbing TrackFormer can also alter occupancy and planning outputs. The planning-output difference is reported as 0.328 m deviation and the occupancy difference is around 48 cells (out of 64 cells the vehicle occupies) on the attacked frame. 
+
+ 1
+Controlled object drifting evades the consistency defenses and causes control hazards. With constraints tailored to the signals each defense monitors, is stealthy and effective against checks based on components, keypoints, and ego dynamics.
+
+## RQ2: Requirements for Sustained Drift
+
+We answer RQ2 with a factor analysis, which shows when the targeted drift is delivered, weakened, or turned into hiding (), and a trace analysis, which explains these failures through detection continuity and bounding-box stability ().
+
+## Factor Analysis
+
+We analyze how the attacker-controlled factors and runtime uncertainties affect, using the real-world dataset for patch configuration factors and CARLA simulation for the geometric and runtime factors. Unless otherwise noted, each adversarial pattern is optimized toward a 0.8 m targeted drift for 200 epochs until convergence. When varying the patch configuration we fix the distance bin size to 1 m; when varying the distance bin size we fix the engagement distance to 8 m. Figure reports, for each factor, the attack success rate or the fraction of frames that stably deliver the targeted drift.
+
+ Patch placement
+The placement of the patch determines the importance of the image features the attacker controls: as Figure shows, pixels at different locations contribute differently to the attack. We evaluate three placement strategies while keeping the total patch area fixed. Figure (a) shows that placing the patch on both the side and rear of achieves the best performance. Rear-only outperforms side-only because the physical rotation induced by the viewing angle limits the effective perturbation seen by.
+
+ Patch size
+Patch size determines how much surface the attacker can perturb. Figure (b) shows that attack success drops sharply as the controlled area shrinks.
+
+ Error in distance estimation
+
+Both inaccuracy and latency in real-time 3D perception can produce error in distance estimation, leading to imprecise selection of the adversarial pattern to display. In Figure (c), we evaluate the attack under three distance-estimation offsets. The optimized pattern tolerates a small offset, retaining about 90% success at 0.1 m, but success falls to about 30% at 0.5 m and to zero at 1 m. The attack thus depends on accurate range estimation.
+
+ 's location in lane
+The attack also depends on 's lateral position relative to. Figure (f) shows that attack success drops as drives closer to the leading. The mechanism mirrors the move-out scenario: when is closer, the side patch subtends a shallower viewing angle and becomes less visible, reducing the perturbation surface available to the attacker.
+
+ Attack optimization bin sizes
+
+To generate the adversarial pattern set, the attack relies on Figure to identify the critical parameters such as distance bin sizes to ensure attack stability. Figure (d) shows the connection between attack stability and distance bin sizes. Given a fixed maximum drift target (0.8 m), the percentage of frames within the bin where the optimized attack successfully injects the 0.8 m drift steadily decreases as bin size increases. More importantly, the percentage of frames where the attack becomes unstable and degenerates into hiding grows from only 3% to 20%.
+
+ Attack distances
+In addition to distance bin size, Figure is designed to increase the maximum drift bound monotonically. This is not only motivated by how the physical-world attack evolves (gets closer to over the attack duration) but also supported by attack success at closer ranges. Figure (e) shows that given a fixed maximum drift target (0.8 m), the optimized attack injects the full 0.8 m drift (100%) at closer distance (8 m) but less than 0.4 m (50%) at longer distance (10 m).
+
+These factors characterize the attack's operating conditions: offline placement and range-bin choices affect delivered drift, while runtime geometry and sensing error limit its reliability. Together, they show that success depends on how well the patch is optimized for the conditions it encounters.
+
+## Detection Continuity and Bounding-box Stability
+
+We use CARLA and nuScenes traces to examine the two requirements to sustain the attack: the object must remain detected, and its bounding box must keep the intended drift without changes in location or shape that trigger a defense. 
+
+Detection continuity is the availability of a detection for the target throughout the attack window. Bounding-box stability is the temporal stability of the box properties that the defense signals depend on. We examine variation in per-frame box-center increments, width/height-ratio increments, and the detection loss fractions. These raw statistics include intended drift, natural motion, and perspective effects. 
+
+Figure shows significantly fewer missing detections for than for ControlLoc and generally lower variability in box signals. 
+Across CARLA simulation and the nuScenes dataset, maintains vertical movement and height variation close to the benign cases. 
+ causes slightly more horizontal and width variation than AttrackZone. 
+The results suggest that the key requirement is to sustain sufficient drift while satisfying the signals used by the deployed defense, rather than to minimize every raw variation statistic. 
+The bin-size experiment in provides complementary evidence: enlarging the bins reduces delivery of the targeted drift and increases hiding frames from 3% to 20%.
+ w4 Note that even though the box statistics of is not strictly 
+
+ 2
+The attack depends on detection continuity and bounding-box stability. Coarse range bins, long viewing distances, small or poorly placed patches, and range-estimation errors weaken the drift or turn it into object hiding, so the attack is sensitive to how well the patch is optimized.
+
+## RQ3: Limited Cross-Model Transfer
+
+RQ2 shows that the drift holds only when the patch is well optimized, and RQ3 asks whether a defender can exploit this sensitivity. The transfer study tests whether a drift optimized on one perception model carries over to another (). The defense prototype of then uses model diversification to leave the attacker's optimization suboptimal and monitors the resulting disagreement between models ().
+
+## Transferability
+
+We study model mismatch by varying the detection-and-pose combination used with VOGUES and the feature extractor used with PhyScout. Table reports $0/10$ successful attacks for each of the two mismatched detection-and-pose pairs, compared with $8/10$ and $7/10$ for matched pairs. However, ensemble-optimized patterns succeed in $7/10$ runs on each target. The PhyScout experiment retains $7/10$ success after changing ORB to SIFT, compared with $8/10$ using ORB. Neither a shared model family nor a component change alone determines transfer.
+
+Figure contrasts the transfer of directional drift with that of hiding. In these experiments, controlled object drifting transfers less readily than suppression of a detection. A loss-surface comparison (Appendix) is consistent with this: the direction optimized on one model tends to decrease the hiding loss of another model but to increase its drifting loss.
+This observation motivates deliberate diversification, while the successful ensemble attack shows why ordinary model heterogeneity is not a sufficient guarantee.
+
+## Detection through Model Diversification
+
+The prototype tests whether deliberately diversified models expose the model dependence of the drift as disagreement over time, and how the detection rate changes under a white-box attacker. We measure alarms raised by the inconsistency monitor at two window sizes; we do not evaluate a response policy or the prevention of control hazards.
+
+ Defense and attack configuration
+All ensemble members are YOLOX detectors initialized from the public COCO checkpoint. We use the BDD100K dataset for vulnerability diversification training. We split the 10,000 annotated images of the BDD100K validation split into an attacker half and a defender half and fine-tune three models on each half with different seeds, simulating that the attacker knows the defense but not the deployed parameters. The monitor applies Eq. to a pair of members with $w=1$ and $w=10$; the latter also includes 5-frame summaries. The attacked densities are fitted on the same transfer attack, using clips disjoint from the test clips. Every threshold is the 95th percentile of the monitor's score on benign calibration frames and is frozen before testing, so the target false-positive rate is 5% and the reported FPR is the rate realized on held-out benign frames. The attack is an object-drifting perturbation optimized jointly on the three attacker models and transferred to the vulnerability-diversified defender models. We test on the selected nuScenes dataset.
+
+ Results
+Table summarizes the results. A single frame is not enough: the per-frame monitor on the diversified ensemble flags 15% of attacked frames at an FPR of 12%. Diversification leaves at least one member within 50 pixels of the reference on 53--60% of attacked frames, where previously all members moved together, but it also raises the median benign disagreement between members from 13 to 61--71 pixels, which is as large as their disagreement under attack. The temporal monitor detects every attacked frame of the held-out sequences at an FPR of 3%. The window recovers detection because it scores how the disagreement behaves over consecutive frames (its mean, extent, variation, and trend): a drift that persists across frames stands out from benign disagreement of similar per-frame size. The TPR falls once the attacker optimizes directly against the model weights used by the defense, but remains useful (0.67). 
+
+ 3
+Limited transfer across perception models enables detection through model diversification. Unlike hiding, drift rarely transfers to a different model, so model diversification leaves the patch suboptimal and a disagreement monitor detects the tested attack, though less reliably under a white-box joint attack.
+
+## Discussion
+
+Scope of the threat
+Outside the vision-only scope of, alone does not succeed against Apollo's LiDAR-camera fusion configuration. Extending it to sensor fusion is future work, with two routes: attacking LiDAR simultaneously, for example with attacks that suppress LiDAR detections, or attacking in scenarios where the camera outweighs LiDAR in the fused output. The BEV results () are open-loop. A localization perturbation reaches UniAD's occupancy and planning outputs, which does not establish closed-loop hazards or that a pattern optimized for YOLO transfers unchanged. A neural-reconstruction setup that we tried for closed-loop UniAD evaluation had high benign collision rates and blurred targets, so we draw no conclusions from it.
+
+ Physical coverage
+Vehicle-mounted display experiments establish that camera recapture preserves a measurable perception effect in the tested low-speed encounters. They do not measure on-road control hazards, and they cover limited viewing geometry, lighting, and driving conditions.
+
+ Interpreting continuity and stability
+The trajectory and factor analyses are observational. They characterize conditions under which controlled object drifting persists, but baseline tracker choices and achieved drift also vary, so they do not isolate each property's causal contribution to success.
+
+ Prototype defense
+The prototype (and) adapts the diversification principle of prior ensemble defenses to controlled localization errors and reports alarms only. Diversification can raise benign disagreement, joint optimization against known models weakens detection, and we did not evaluate an attacker targeting the monitor itself. Detecting an attack does not show that a collision is prevented; that also needs a timely alarm and an evaluated response policy.
+
+## Conclusion
+
+We presented, a physical object-drifting attack that combines constrained localization targets, defense-aware optimization, and scenario-aware display control. Its evaluation shows that the tested consistency defenses can admit consequential localization errors, with potential downstream control outcomes. Analysis of continuity, temporal behavior, and cross-model transfer characterizes important operating conditions and limitations of the attack. These observations also motivate our prototype defense, which combines deliberate vulnerability diversification with temporal inconsistency monitoring. Together, the results identify a measured gap in the evaluated consistency checks and a bounded opportunity to detect controlled object drifting through its model dependence and temporal behavior.
+
+ IEEEtran
+ ref
+
+## Diversification Training Details
+
+Figure states the diversification procedure of. For a frame $I$ whose tracked object has reference box $b^0$, and for the held-out member $h$ with $S = \1,,M\ \h$, the perturbation is
+ 
+with $ L_atk$ from Eq. and $ $ the requested drift. Member $h$ is then updated on two terms. The localization term penalizes its drift under $ _S$. Let $ b_h$ be the detection of $f_ _h$ on $I + _S$ that is nearest to $b^0$ among those with confidence at least $ _s$. Then
+ 
+The term constrains position only and is zero when no detection clears $ _s$: suppressing the object is not penalized, since a missing detection is left to disappearance checks. The retention term keeps clean behavior close to a frozen copy $f_ _h$ of the member taken before training. With $(s_k, b_k)$ and $(s_k, b_k)$ the confidence and box predicted by the trained and frozen models at dense output location $k$ on the clean frame, and $ Q = \k: s_k > _q$,
+ 
+where $ K$ is the set of all output locations and $ $ a fixed length scale. The member minimizes $ L_h = _loc L_loc + _ret L_ret$, updating only its neck and detection head.
+
+## Loss-surface Analysis of Transfer
+
+Figure compares the loss surfaces of the object-drifting and hiding objectives across models (). For hiding, the direction optimized on YOLOv8 generally also decreases the loss of YOLOX. For object drifting, the same direction increases the YOLOX loss, and the surface is more complex.

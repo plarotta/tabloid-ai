@@ -1,0 +1,56 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "figs/fig1_v13.pdf",
+    "caption": "Three parties to a shared error. (a) Keys: mean error correlation of two models on MMLU by MMLU's key and by the experts' corrected key, for earlier models by accuracy and for twelve frontier models; dotted: the best earlier models by the experts' key. (b) Teachers: error correlation with an LLM judge of its own student, of the student of the real judge most like it, and of the student of its placebo, which has the judge's accuracy and taste for length and nothing else of its judgment. (c) Graders: rank correlation of the order of thirteen groups of students with the human vote's, mean over three bases (markers: each base), graded by one judge, by all judges, or by recusal (); dashed: the best single judge, picked with labels. Bars: 95% intervals over questions (a) and test pairs (b, c)",
+    "label": "fig:front",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "figs/fig2_v13.pdf",
+    "caption": "Keys. (a) The error covariance of twelve frontier models, split over the questions (counts above the bars) by how many of the models give one and the same answer against the key, and by what is known of the key. (b) Among the questions on which at least k of the twelve give one answer against the key, the share whose key MMLU-Redux's experts corrected (squares); for k=12, the share wrong by the experts or by a published source, of (diamond). (c) Questions that two models both miss, per pair, among the experts' wrong keys and among the other questions, for earlier models by accuracy and for the frontier models. Bars: 95% intervals over questions (b) and over models and questions (c)",
+    "label": "fig:keys",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "figs/fig3_v11.pdf",
+    "caption": "Teachers and graders. (a) Each judge's error correlation with its own student and with its placebo's student, on three base models: twelve judges on SmolLM2-1.7B and OLMo-2-1B, six on Llama-3.1-8B (names the judges). (b) SmolLM2-1.7B: a student's error correlation with a judge, by the judge's tie to the student's teacher (the teacher, its series partner, another judge of its group, a judge of the other group), for the students of judges and of placebos; bars, means over teachers; dots, teachers. (c) Whoever grades, wins: thirteen graders (twelve judges and people) rank thirteen groups of students on SmolLM2-1.7B by agreement with the grader's labels; darker is a higher rank, and each grader's own students are outlined",
+    "label": "fig:teach",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "figs/fig4_law.pdf",
+    "caption": "The better the models, the more of what they share is made by us. (a) Share of two models' error covariance removed by correcting the experts' keys. (b, c) The six judges with students on all four bases, ordered by their students' accuracy (). Bars: 95% intervals over models and questions (a), test pairs (b, c)",
+    "label": "fig:law",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "figs/fig3_teachers.pdf",
+    "caption": "More of the swap experiment. (a) The error correlation of two judges against that of their students on one base model: the 66 pairs of judges on each of two bases, and pairs on Llama-3.1-8B. (b) Mean error correlation of two judges, and of two students by what they share: nothing, the base model, the labels, or both (95% intervals over judges). (c) The six API judges: error correlation of a student with its own teacher minus with a judge of another series, on all test pairs and on the pairs where the teacher gives one verdict in both presentation orders; black: mean. (d) Thirteen groups of students on SmolLM2-1.7B ranked by accuracy, graded by human votes and by a judge (as in c)",
+    "label": "fig:taught",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "figs/fig4_root.pdf",
+    "caption": "What the reference adds, by MMLU-Redux's corrections and the crowd check. (a) MMLU: the share of a pair's measured error covariance that correcting the key removes, against the ratio of the pair's error rate to the key's, observed (filled) and by (hollow), in eight bins; black: the groups of; hollow stars: the frontier pairs after the blind crowd check of 35 disputed keys. (b) Cleaned benchmarks, 17 models: the share of flawed items, split by into the part given by single-model rates and the part due to flawed items differing from one another; 95% intervals over items. (c) Answer grading: answers on which the reference is wrong and both frontier graders are right (inflating) or wrong with it (hidden), if nothing is hidden and with the adjudicated verdicts, errors hiding only where other labs' judges dissent (jury cell) or in every cell",
+    "label": "fig:root",
+    "converted": true,
+    "source_format": "pdf"
+  }
+]

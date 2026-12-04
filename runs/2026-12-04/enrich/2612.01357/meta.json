@@ -1,0 +1,96 @@
+{
+  "arxiv_id": "2612.01357",
+  "paper": {
+    "arxiv_id": "2612.01357",
+    "title": "A Smartphone Photoplethysmography Foundation Model for Multidimensional Health Assessment",
+    "abstract": "Photoplethysmography (PPG) foundation models have shown that a single physiological signal can encode broad health information. However, their pretraining has relied on wearable or clinical sensors. Here we present, to our knowledge, the first foundation model of smartphone camera PPG, pretrained on 539,372 measurements from 57,740 individuals. A single representation predicted 40 health outcomes spanning medical conditions, treatments, lifestyle and demographics. For six core cardiometabolic and kidney conditions, it outperformed a model of age, sex and body mass index and existing PPG foundation models, with a mean area under the receiver operating characteristic curve (AUROC) of 0.768 (95% CI, 0.754, 0.781) in held-out participants and 0.750 (0.711, 0.788) across the five available conditions in an independent test set excluded from model development. Discrimination was similar across skin tones (mean AUROC 0.764 for Fitzpatrick types 5--6 versus 0.776 for types 1--2) and smartphone platforms (0.717 on Android versus 0.696 on iOS after adjustment for population differences). Among participants without a hypertension diagnosis, PPG detected 56% of those with elevated blood pressure at 89% specificity, compared with 9% for demographics at 96% specificity. These results support smartphone cameras as a scalable tool for broad health assessment.",
+    "authors": [
+      "Matt Whitehill",
+      "Ryan Young",
+      "Michael Fagundo",
+      "Sarah Melby",
+      "Eric Chen",
+      "Yash Mishra",
+      "Anthony Todd",
+      "Parisa Farahani",
+      "Valerie Renard",
+      "Lana Wahid",
+      "Jamien McCullum",
+      "Leon Gatys"
+    ],
+    "categories": [
+      "cs.LG"
+    ],
+    "primary_category": "cs.LG",
+    "submitted": "2026-12-01T09:22:32Z",
+    "updated": "2026-12-01T09:22:32Z",
+    "comment": null,
+    "pdf_url": "https://arxiv.org/pdf/2612.01357"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "images/study_overview.png",
+      "caption": "Smartphone PPG acquisition, model development, and evaluation. a, Fingertip PPG acquisition and preprocessing; waveform traces are illustrative. b, Self-supervised pretraining and frozen encoder. Model development includes training and internal validation; dataset totals combine the retained training, validation, test and independent test data after cohort-specific eligibility filtering, as in Supplementary Table S2. c, The test set combines the Multisite Smartphone PPG Cohort (MSPC), Online Survey Cohort and Digital Health App Cohort; the independent test combines Duke DReAMS-2 and the Heart Rate Cohort, both excluded from model development. PPG: photoplethysmography",
+      "label": "fig:study-overview",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "images/results_ppg_demographics_both_tests.png",
+      "caption": "Prediction of 40 health-related outcomes. AUROC point estimates for PPG and Demographics (age, sex and BMI) in the test set and independent test. Demographics estimates are omitted for the three demographic prediction tasks. Estimates require at least five positive participants per outcome and evaluation set. Pregnancy complications refer to reported complications in past pregnancies. AUROC: area under the receiver operating characteristic curve; BMI: body mass index; BP: blood pressure; PPG: photoplethysmography. ACE: angiotensin-converting enzyme; ADD: attention-deficit disorder; ADHD: attention-deficit hyperactivity disorder; ARBs: angiotensin receptor blockers; COPD: chronic obstructive pulmonary disease; PTSD: post-traumatic stress disorder",
+      "label": "fig:phenotype-prediction",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "images/calibration_before_pooled_test.png",
+      "caption": "Calibration of PPG probabilities for six core conditions in the test set. Probabilities were not recalibrated. Blue points show observed proportions versus mean predicted probabilities in ten equal-count bins; error bars indicate 95% Wilson confidence intervals. Dashed lines indicate ideal calibration. Histograms show predicted-probability distributions; outlined terminal bars summarize predictions above the displayed range. High-BP labels were available only in MSPC. prev.: prevalence. CI: confidence interval; BP: blood pressure; MSPC: Multisite Smartphone PPG Cohort; PPG: photoplethysmography",
+      "label": "fig:calibration",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "images/undiagnosed_high_bp_mspc.png",
+      "caption": "Elevated blood pressure without a prior self-reported hypertension diagnosis. a, Participant selection and case detection using cutoffs selected in the validation set to target 90% specificity. b, ROC curves; dashed diagonal, chance discrimination; dotted vertical line, 90% specificity; circles, validation-selected cutoffs. AUROC: area under the receiver operating characteristic curve; ROC: receiver operating characteristic; BP: blood pressure; MSPC: Multisite Smartphone PPG Cohort; PPG: photoplethysmography",
+      "label": "fig:undiagnosed-bp",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "images/perf_by_num_meas.png",
+      "caption": "Mean AUROC by number of measurements. Participant-level AUROC averaged across six core conditions in MSPC + Digital Health App (black, filled circles; n=936) and five in the independent test (gray, open circles; n=207). Participants had at least ten and five eligible measurements, respectively. n is the largest condition-specific participant count. Error bars show 95% participant bootstrap confidence intervals. The same participants and conditions were evaluated at every measurement count within each population. All denotes all available measurements per participant. AUROC: area under the receiver operating characteristic curve; MSPC: Multisite Smartphone PPG Cohort; PPG: photoplethysmography",
+      "label": "fig:measurement-count",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 6,
+      "file": "figures/fig06.png",
+      "original_ref": "images/smartphone_diagram_small.png",
+      "caption": "Optical acquisition of fingertip PPG with a smartphone. The flash LED illuminates the fingertip, and the adjacent camera detects light returning from the tissue. Pulsatile changes in blood volume modulate the detected intensity, enabling extraction of the PPG waveform. LED: light-emitting diode; PPG: photoplethysmography",
+      "label": "fig:smartphone-ppg",
+      "converted": true,
+      "source_format": "png"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

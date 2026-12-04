@@ -1,0 +1,778 @@
+{
+  "generated_at": "2026-12-04T18:43:51.219238Z",
+  "segments": [
+    {
+      "arxiv_id": "2612.02380",
+      "scenes": [
+        {
+          "id": "s1",
+          "narration": "When all twelve frontier models agree an answer key is wrong, how often is the key actually wrong?",
+          "visual": {
+            "type": "title_card",
+            "figure_file": null,
+            "title": "Why Better Models Make the Same Mistakes",
+            "bullets": [],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.307692307692308,
+          "beat": "hook",
+          "pause_after": 0.8,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s2",
+          "narration": "Every single time. Sixty-three questions, sixty-three wrong keys.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "63 of 63 disputed keys were wrong",
+            "comparison": {
+              "template": "fraction",
+              "label_a": "wrong keys confirmed by experts or sources",
+              "value_a": 63.0,
+              "unit": "",
+              "label_b": "",
+              "value_b": 63.0,
+              "note": "",
+              "steps": null,
+              "items": [],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 3.6923076923076925,
+          "beat": "hook",
+          "pause_after": 0.9,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s3",
+          "narration": "Correlated model failures are usually read as a shared blind spot.",
+          "visual": {
+            "type": "bullet_slide",
+            "figure_file": null,
+            "title": null,
+            "bullets": [
+              "Same questions failed",
+              "Blamed on model similarity",
+              "Used to rank and fund models"
+            ],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 5.0769230769230775,
+          "beat": "context",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s4",
+          "narration": "But three outside parties could each cause that pattern independently: the answer key, the label provider, and the evaluator.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": null,
+            "comparison": {
+              "template": "flow",
+              "label_a": "Three sources of shared error",
+              "value_a": null,
+              "unit": "",
+              "label_b": "",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [
+                {
+                  "label": "Flawed answer keys",
+                  "value": null,
+                  "value_b": null
+                },
+                {
+                  "label": "Shared teacher labels",
+                  "value": null,
+                  "value_b": null
+                },
+                {
+                  "label": "Biased graders",
+                  "value": null,
+                  "value_b": null
+                }
+              ],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.76923076923077,
+          "beat": "context",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s5",
+          "narration": "The authors intervene on each party separately, holding the others fixed.",
+          "visual": {
+            "type": "bullet_slide",
+            "figure_file": null,
+            "title": null,
+            "bullets": [
+              "Keys: expert-corrected MMLU",
+              "Teachers: 144 reward models, 12 judges",
+              "Graders: blind recusal algorithm"
+            ],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 5.0769230769230775,
+          "beat": "mechanism",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s6",
+          "narration": "For teachers, they train small models on real judge labels, then compare them to a placebo matched on accuracy and length preference but otherwise random.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": null,
+            "comparison": {
+              "template": "versus",
+              "label_a": "Real judge labels",
+              "value_a": null,
+              "unit": "",
+              "label_b": "Placebo labels",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": "Same accuracy, random otherwise"
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 11.538461538461538,
+          "beat": "mechanism",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s7",
+          "narration": "Every judge passed its errors to its students beyond what the placebo did \u2014 thirty cases out of thirty.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig03.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "student error correlation: real judge vs placebo",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.76923076923077,
+          "beat": "evidence",
+          "pause_after": 0.7,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s8",
+          "narration": "Correcting the answer key eliminates the extra error correlation frontier models share \u2014 the gap vanishes.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig01.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "frontier error correlation: original key vs corrected key",
+            "comparison": null,
+            "source": "",
+            "focus": [
+              "a"
+            ]
+          },
+          "est_seconds": 7.384615384615385,
+          "beat": "evidence",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s9",
+          "narration": "As models improve, flawed keys and teacher tilts account for a growing share of what they share \u2014 the problem gets worse, not better.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig04.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "share of error covariance from flawed keys, by model accuracy",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 11.076923076923077,
+          "beat": "evidence",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s10",
+          "narration": "The student models here are small \u2014 one to eight billion parameters \u2014 and stronger students may inherit teacher errors less.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "Students: 1B\u20138B parameters",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 9.692307692307693,
+          "beat": "caveat",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s11",
+          "narration": "So when twelve frontier models all mark the same answer wrong, the right question isn't what the models share \u2014 it's whether the key was right.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "63 / 63 disputed keys: wrong",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 12.0,
+          "beat": "payoff",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        }
+      ]
+    },
+    {
+      "arxiv_id": "2612.00750",
+      "scenes": [
+        {
+          "id": "s1",
+          "narration": "A six-year-old open problem in adversarial bandits \u2014 no automated scorer, no known answer \u2014 and ten AI agents solved it in under sixteen hours.",
+          "visual": {
+            "type": "title_card",
+            "figure_file": null,
+            "title": "Agents that peer-review each other's proofs",
+            "bullets": [],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 11.538461538461538,
+          "beat": "hook",
+          "pause_after": 0.8,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s2",
+          "narration": "Evolutionary search with language models works when you can score candidates automatically, and frontier research problems usually can't.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "No scorer \u2192 no evolution",
+            "comparison": {
+              "template": "versus",
+              "label_a": "Automated scorer",
+              "value_a": null,
+              "unit": "",
+              "label_b": "Evolutionary search",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "->",
+              "label_c": "Missing for frontier problems"
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.307692307692308,
+          "beat": "context",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s3",
+          "narration": "And if agents share unverified results, errors compound \u2014 later work builds on false premises, and the whole library rots.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "Unverified sharing \u2192 error propagation",
+            "comparison": {
+              "template": "flow",
+              "label_a": "Without verification",
+              "value_a": null,
+              "unit": "",
+              "label_b": "",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [
+                {
+                  "label": "Agent proposes result",
+                  "value": null,
+                  "value_b": null
+                },
+                {
+                  "label": "Others build on it",
+                  "value": null,
+                  "value_b": null
+                },
+                {
+                  "label": "Errors compound",
+                  "value": null,
+                  "value_b": null
+                }
+              ],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 9.230769230769232,
+          "beat": "context",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s4",
+          "narration": "Group Evolution replaces the scorer with the agents themselves \u2014 each result must pass a machine check, then three independent blind peer reviewers.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig01.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "Peers replace the external scorer",
+            "comparison": null,
+            "source": "",
+            "focus": [
+              "b"
+            ]
+          },
+          "est_seconds": 10.615384615384617,
+          "beat": "mechanism",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s5",
+          "narration": "A reviewer can block acceptance with checkable counter-evidence, like a Lean proof of the negation, and the author must fix, dispute, or concede every objection before a final vote.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig02.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "Pull request path: gate \u2192 review \u2192 vote \u2192 merge",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 13.384615384615385,
+          "beat": "mechanism",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s6",
+          "narration": "The machine confirmed two-thirds of the objections it could check \u2014 one hundred sixty-four of two hundred forty-one \u2014 and eighty-seven percent of merged results were revised after peer review.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "164 / 241 objections confirmed by machine",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 13.846153846153847,
+          "beat": "evidence",
+          "pause_after": 0.7,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s7",
+          "narration": "On the open bandits problem, the best proven regret exponent fell from two-thirds to one-half over fifteen-and-a-half hours, and no baseline reached that bound within twenty-four.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig03.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "Exponent drops from 2/3 to 1/2 across 261 merged results",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 12.0,
+          "beat": "evidence",
+          "pause_after": 0.8,
+          "unverified_numbers": [
+            "261"
+          ],
+          "fact_flags": []
+        },
+        {
+          "id": "s8",
+          "narration": "Each setting was run exactly once, so we know the system can produce this result \u2014 not how often it would.",
+          "visual": {
+            "type": "bullet_slide",
+            "figure_file": null,
+            "title": null,
+            "bullets": [
+              "Single run per setting",
+              "No variance reported",
+              "Constants are astronomically large"
+            ],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 9.692307692307693,
+          "beat": "caveat",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s9",
+          "narration": "That six-year-old open problem now has a Lean-verified proof \u2014 produced by agents checking each other's work, with no human judge.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "\u00d5(\u221anT) regret, polylog memory \u2014 Lean verified",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 9.692307692307693,
+          "beat": "payoff",
+          "pause_after": 0.0,
+          "unverified_numbers": [],
+          "fact_flags": []
+        }
+      ]
+    },
+    {
+      "arxiv_id": "2612.02332",
+      "scenes": [
+        {
+          "id": "s1",
+          "narration": "An AI agent just finished Cyberpunk 2077 \u2014 all 43 main quests \u2014 in under 24 hours, faster than the average human.",
+          "visual": {
+            "type": "title_card",
+            "figure_file": null,
+            "title": "An AI That Finishes AAA Games",
+            "bullets": [],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 10.153846153846155,
+          "beat": "hook",
+          "pause_after": 0.8,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s2",
+          "narration": "Previous game-playing agents either mastered one title, paused to think, or collapsed after a few hours.",
+          "visual": {
+            "type": "bullet_slide",
+            "figure_file": null,
+            "title": null,
+            "bullets": [
+              "One game only",
+              "Pauses for inference",
+              "Loses coherence in hours"
+            ],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 7.384615384615385,
+          "beat": "context",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s3",
+          "narration": "Lumine 2 runs on a nine-billion-parameter model with two memory layers: a 24-second rolling window and episodic history spanning several minutes.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig02.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "Two-timescale memory: recent frames + episodic reasoning",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 9.692307692307693,
+          "beat": "mechanism",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s4",
+          "narration": "Their fix \u2014 called SASH \u2014 periodically wipes recent history in a sawtooth reset while episodic history slides forward, checkpointing recurrent states so nothing is recomputed.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig05.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "Sawtooth resets keep context bounded without pausing",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 12.0,
+          "beat": "mechanism",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s5",
+          "narration": "To stay real-time, they built a custom serving engine with FP8 weights, FP8 KV cache, and speculative decoding.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "156 ms per action turn at 123K context \u2014 RTX 5090",
+            "comparison": {
+              "template": "ranking",
+              "label_a": "Action turn latency at 123K context",
+              "value_a": null,
+              "unit": "",
+              "label_b": "",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [
+                {
+                  "label": "Two H100s",
+                  "value": 73.0,
+                  "value_b": null
+                },
+                {
+                  "label": "One H100",
+                  "value": 100.0,
+                  "value_b": null
+                },
+                {
+                  "label": "RTX 5090",
+                  "value": 156.0,
+                  "value_b": null
+                },
+                {
+                  "label": "200 ms budget",
+                  "value": 200.0,
+                  "value_b": null
+                }
+              ],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.307692307692308,
+          "beat": "mechanism",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s6",
+          "narration": "You'd expect a specialist to beat a generalist \u2014 it doesn't: in Black Myth: Wukong boss fights, the generalist wins 17 out of 25, the specialist only 7.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "Boss fights won \u2014 Black Myth: Wukong",
+            "comparison": {
+              "template": "count_up",
+              "label_a": "Generalist",
+              "value_a": 17.0,
+              "unit": "of 25 boss fights won",
+              "label_b": "",
+              "value_b": null,
+              "note": "",
+              "steps": null,
+              "items": [],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 12.923076923076923,
+          "beat": "evidence",
+          "pause_after": 0.7,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s7",
+          "narration": "The full Cyberpunk playthrough \u2014 43 quests in 23.7 hours \u2014 beats the human average of about 27 hours.",
+          "visual": {
+            "type": "figure",
+            "figure_file": "figures/fig11.png",
+            "title": null,
+            "bullets": [],
+            "highlight": "43 quests completed across 23.7 hours",
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 8.76923076923077,
+          "beat": "evidence",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s8",
+          "narration": "Long-horizon goal tracking remains a real weakness: the agent frequently abandons interrupted quests and missed entire story branches, including one of Cyberpunk's endings.",
+          "visual": {
+            "type": "bullet_slide",
+            "figure_file": null,
+            "title": null,
+            "bullets": [
+              "Drops interrupted quests",
+              "Misses story branches",
+              "Single-run results only"
+            ],
+            "highlight": null,
+            "comparison": null,
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 10.615384615384617,
+          "beat": "caveat",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        },
+        {
+          "id": "s9",
+          "narration": "An open-source agent on one consumer GPU finished a 24-hour AAA game faster than most humans \u2014 and the weights, eight-thousand-seven-hundred-plus hours of gameplay data, and training recipe are all public.",
+          "visual": {
+            "type": "result_callout",
+            "figure_file": null,
+            "title": null,
+            "bullets": [],
+            "highlight": "Cyberpunk 2077 completed: 23.7 h agent vs. ~27.3 h human average",
+            "comparison": {
+              "template": "delta",
+              "label_a": "Human average",
+              "value_a": 27.3,
+              "unit": "hours",
+              "label_b": "Lumine 2",
+              "value_b": 23.7,
+              "note": "",
+              "steps": null,
+              "items": [],
+              "threshold": null,
+              "threshold_label": "",
+              "scale": "auto",
+              "relation": "vs",
+              "label_c": ""
+            },
+            "source": "",
+            "focus": []
+          },
+          "est_seconds": 14.307692307692308,
+          "beat": "payoff",
+          "pause_after": null,
+          "unverified_numbers": [],
+          "fact_flags": []
+        }
+      ]
+    }
+  ],
+  "episode": {
+    "title": "",
+    "description": "",
+    "thumbnail_text_options": [],
+    "cold_open": null,
+    "transitions": [],
+    "outro": null
+  }
+}

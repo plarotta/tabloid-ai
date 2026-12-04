@@ -1,0 +1,51 @@
+{
+  "arxiv_id": "2612.01644",
+  "paper": {
+    "arxiv_id": "2612.01644",
+    "title": "Manufactured Matches: Generative Face Restoration Inflates False Alarms in Open-Set Low-Resolution Recognition",
+    "abstract": "Faces captured by surveillance cameras are small and blurry, and a common remedy before matching them against a watchlist is to sharpen them with a generative restoration model. We measure what this does in the open-set setting, where the system must also reject everyone not on the list, using frozen public face recognizers. First, sharpening does not restore identity that low resolution has erased: averaging many video frames plateaus below a single frame one resolution step higher, and single-image restoration never closes the gap. Second, blind restoration, which sharpens a face with no outside reference, lowers the true-match rate at every face size from 8 to 48 pixels and on native surveillance crops. Third, restoration steered by a gallery photo transfers that person's identity onto the restored face. A stranger on no watchlist is accepted as the steering candidate 6 to 14 times more often than the system's 1% false-alarm rate allows, with no additional real targets caught. The effect replicates across two restorers, three matchers and a realistic degradation. It needs a gallery photo sharper than the probe: it weakens as the reference loses resolution and is absent when the gallery is itself low-resolution footage. It needs no attacker, because the obvious photo to steer with is the system's own top guess, and it resists simple safeguards, because a blurry face resembles many people. In a best-case control, multi-frame super-resolution is the one enhancement that helps. Practitioners should not restore a single low-resolution face before an open-set search.",
+    "authors": [
+      "Alexander Apartsin",
+      "Yehudit Aperstein"
+    ],
+    "categories": [
+      "cs.CV",
+      "cs.AI"
+    ],
+    "primary_category": "cs.CV",
+    "submitted": "2026-12-01T12:05:07Z",
+    "updated": "2026-12-01T12:05:07Z",
+    "comment": null,
+    "pdf_url": "https://arxiv.org/pdf/2612.01644"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.jpg",
+      "original_ref": "figures/fig1.jpg",
+      "caption": "Figure 1. Pooling saturates below the next resolution step. Rank-1 against frames pooled for each probe resolution; dashed lines mark a single frame at the next-higher resolution, which pooling the level below never reaches",
+      "label": "",
+      "converted": true,
+      "source_format": "jpg"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.jpg",
+      "original_ref": "figures/fig2.jpg",
+      "caption": "Figure 2. The manufactured-match hazard. Each row is one non-enrolled stranger at 8 px: the real low-resolution face, a blind restoration, and the same probe restored toward two different gallery candidates. The restorer returns a sharp, confident face whose identity follows the guide, so a stranger is turned into a match for whichever candidate guides it",
+      "label": "",
+      "converted": true,
+      "source_format": "jpg"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

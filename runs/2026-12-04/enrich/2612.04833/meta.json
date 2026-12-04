@@ -1,0 +1,137 @@
+{
+  "arxiv_id": "2612.04833",
+  "paper": {
+    "arxiv_id": "2612.04833",
+    "title": "A Generalist World Model of Human Anatomy from Sparse Medical Observations",
+    "abstract": "Medical images provide partial observations of human anatomy, yet whether artificial intelligence can model the underlying anatomy of an individual patient from incomplete observations remains largely unexplored. Here we introduce VESALIUS, a generalist anatomical world model that infers a spatially grounded, patient-specific anatomical state from sparse medical observations. This shared representation supports prediction of unobserved views across space, imaging conditions and time, clinical measurement, reliability assessment and acquisition guidance. The 1.4-billion-parameter model was pretrained on 918,998 single-acquisition records and 60,302 multi-examination sets from 547 datasets spanning 18 anatomical regions, the whole body and seven imaging categories. VESALIUS performed better in all 118 reported head-to-head comparisons with 45 published methods under sparse-input conditions. From six brain magnetic resonance imaging (MRI) slices spaced 30 mm apart, peak signal-to-noise ratio (PSNR) was 4.77-6.35 dB higher than with three established methods. From three cardiac cine MRI views, left ventricular ejection fraction was estimated with a mean absolute error of 2.47 percentage points relative to automated measurements of complete examinations. Examination-level reliability scores correlated with observed PSNRs (Spearman's $\\rho$=0.86-0.95 across 16 settings). In retrospective slice-selection experiments, two additional slices selected using model-derived scores reduced volume-measurement errors by up to 56% relative to largest-gap sampling. These findings establish a foundation for anatomical world modelling that connects what can be inferred about a patient with what should be observed next. Supplementary materials, an interactive demonstration and an introductory video are available on the project page: https://vesalius.pai-healthcare.com.",
+    "authors": [
+      "Ziqi Wen",
+      "Ting Xu",
+      "Aidi Lin",
+      "Kai Yu",
+      "Jiawei Liang",
+      "Jiayu Feng",
+      "Yuliang Wei",
+      "Zhi Da Soh",
+      "Lianyu Wang",
+      "Xian Lin",
+      "Min Dang",
+      "Yangqin Feng",
+      "Liangli Zhen",
+      "Bo Liu",
+      "Qingsheng Peng",
+      "Xiayin Zhang",
+      "Can Can Xue",
+      "Lei Li",
+      "Hongwei Bran Li",
+      "Cheng Chen",
+      "Zhe Xu",
+      "Weide Liu",
+      "Yuqian Chen",
+      "Yan Wang",
+      "Tian Lin",
+      "Yawen Guo",
+      "Shujun Wang",
+      "Yitian Zhao",
+      "Runqiu Huang",
+      "Yang Bai",
+      "Jun Cheng",
+      "Xinjian Chen",
+      "Victor Koh",
+      "Christopher Kai Shun Leung",
+      "Hong Wu",
+      "Qiang Wei",
+      "Fei Tang",
+      "Dahai Zhao",
+      "Yanyan Chen",
+      "Imran Razzak",
+      "Juan Helen Zhou",
+      "Calvin Woon Loong Chin",
+      "Yanda Meng",
+      "Christopher Chen",
+      "Yang Wang",
+      "Roger S-Y Foo",
+      "Huazhu Fu",
+      "Haoyu Chen",
+      "Ching-Yu Cheng",
+      "Meng Wang"
+    ],
+    "categories": [
+      "eess.IV",
+      "cs.AI"
+    ],
+    "primary_category": "eess.IV",
+    "submitted": "2026-12-03T02:13:15Z",
+    "updated": "2026-12-03T02:13:15Z",
+    "comment": "61 pages, 6 figures. Project page: https://vesalius.pai-healthcare.com",
+    "pdf_url": "https://arxiv.org/pdf/2612.04833"
+  },
+  "source_quality": "pdf",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "p51_x103.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "p53_x108.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "p55_x113.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "p57_x118.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "p59_x123.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 6,
+      "file": "figures/fig06.png",
+      "original_ref": "p61_x128.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": [
+    "No LaTeX source; figures extracted from PDF without captions"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "arxiv_id": "2612.03266",
+  "paper": {
+    "arxiv_id": "2612.03266",
+    "title": "DoctorGym: Beyond Complete-Chart Shortcuts---Benchmarking Clinical Agents from Autonomous Diagnostic Inquiry to Verified Order Execution",
+    "abstract": "In clinical practice, a physician's primary cognitive work is deciding which tests to order and which evidence to acquire: every diagnostic order encodes a clinical hypothesis. Existing medical benchmarks short-circuit this reasoning by supplying pre-assembled complete charts---implicitly revealing which variables matter and creating the largest gap between benchmark scores and real-world deployment. Even after evidence returns, text notes and final database diffs cannot separate deliberate standing-order continuation from failed execution, or verify that an order change followed reading new results. We introduce DoctorGym, an executable clinical benchmark and reinforcement learning environment spanning 10 frozen tracks (19,297 instances; 4,888 source-distinct patient keys) and three EHR interfaces (MCP tools, semantic DOM, and native OpenEMR 8.5.0) that audits agents across four state-verified stages: evidence acquisition, source-grounded documentation, decision commitment, and persisted order-ledger state. Evaluating six frontier models and three Qwen3.5-4B checkpoints reveals three systemic gaps: (1) Complete-chart shortcut vs. autonomous inquiry: frontier models saturate at 227--228/228 with pre-supplied labs, yet drop to 107--203/228 when choosing the initial test, span 2/10--9/10 in OpenEMR, and trail a zero-query prior (0.8060 vs. 0.5151--0.6705) on 300-patient eICU inquiry; (2) Unverified order mutation: on 16 standing-order patients, two 27B checkpoints modify 8/16 orders each, yet only 1/8 vs. 4/8 follow retrieving the new report while unretrieved runs cite stale values; and (3) Post-training decoupling: SFT raises 4B autonomous workup completion (153->162/228) while degrading complete-chart grading (162->154/228), with only 1 of 23 newly completed cases gaining both.",
+    "authors": [
+      "Ziqian Wang",
+      "Jinli Suo"
+    ],
+    "categories": [
+      "cs.AI"
+    ],
+    "primary_category": "cs.AI",
+    "submitted": "2026-12-02T06:46:30Z",
+    "updated": "2026-12-02T06:46:30Z",
+    "comment": "14 pages (8-page main text + 6-page appendix). Code: https://github.com/Daerwang2020/DoctorGym ; Dataset: https://huggingface.co/datasets/Ziqianwwww/DoctorGym",
+    "pdf_url": "https://arxiv.org/pdf/2612.03266"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "figures/encounter.pdf",
+      "caption": "DoctorGym architecture and four-stage standing-order verification. Top: real native OpenEMR 8.5.0 synthetic chart paired with MCP and semantic DOM adapters over one SQLite order ledger. Middle: time-gated encounter timeline contrasting pre-supplied lab grading (227--228/228) against unprompted autonomous workups (107--203/228). Bottom: auditing Acquire, Document, Commit, and Ledger separates Disclosed updates and Masked continuations from stale-value mutations and unsubmitted failures",
+      "label": "fig:setup",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "figures/strong_profiles.pdf",
+      "caption": "Empirical evidence of the complete-chart shortcut and uncalibrated clinical inquiry. (a) On the exact same 228 MIMIC-IV patients, frontier models saturate when labs are pre-supplied (, 99.6--100%) yet drop by 11.0--53.1 percentage points under autonomous workup (, 46.9--89.0%), driven overwhelmingly by premature defer decisions (right column); Qwen3.5-4B SFT/GRPO reverses this gap. (b) On 300-stay eICU active inquiry, every evaluated model spends 1.35--6.00 paid queries/stay yet falls strictly below a zero-query calibrated prior (p=0.30, net return 0.8060; dotted lines show iso-Brier contours)",
+      "label": "fig:strong",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "figures/failure_stages.pdf",
+      "caption": "First-unmet-stage failure attribution and call budgets on the 16 disclosed encounters. Left: each bar partitions all 16 patients, anchoring verified closures (Closed) on the left followed by the earliest failing stage. Right: mean model calls per patient against the 20-turn cap (dotted line). Bottom rows show targeted interface interventions holding weights, prompts, and budgets fixed",
+      "label": "fig:stages",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "figures/patient_transfer.pdf",
+      "caption": "Patient-paired cross-task transfer across post-training stages (N=228 patients). Rows track autonomous workup completion; columns track joint baseline-and-repeat grading accuracy when evidence is pre-supplied. Outlined cells highlight patients who simultaneously gained both capabilities: under Base SFT (left), only 1 of 23 newly completed workups also gained correct grading",
+      "label": "fig:cross-transfer",
+      "converted": true,
+      "source_format": "pdf"
+    }
+  ],
+  "signals": {
+    "github_url": "https://github.com/Daerwang2020/DoctorGym",
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

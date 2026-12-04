@@ -1,0 +1,56 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "p51_x103.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "p53_x108.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "p55_x113.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "p57_x118.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "p59_x123.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "p61_x128.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  }
+]

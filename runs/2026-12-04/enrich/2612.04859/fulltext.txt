@@ -1,0 +1,635 @@
+## Introduction
+
+Video-language models achieve impressive 70%+ accuracy on benchmarks such as VideoMME and Video-MMMU, but do these benchmarks truly measure genuine grounded understanding of video content?
+Recent evidence reveals persistent shortcut risks: high text-only performance and pronounced textual bias show that benchmarks often admit shortcuts, allowing models to answer correctly without deeply engaging visual evidence.
+Such shortcuts obscure genuine progress in video understanding and test-time reasoning.
+
+We show that temporal grounding in benchmarks, requiring models both to answer correctly and to localize relevant temporal segments, provides a direct diagnostic for video understanding.
+Models relying on shortcuts world knowledge, language priors, or frame-level cues rarely identify when supporting events occur.
+Yet standard multiple-choice benchmarks evaluate answer correctness alone, overlooking the distinction between selecting an option and locating visual evidence.
+Closing this evaluation gap motivates our study of benchmark shortcuts and grounding-aware evaluation.
+
+Unlike natural language understanding tasks where models process complete textual inputs, video question answering faces an inherent bottleneck: information loss from frame sampling.
+Video sequences must be sampled into discrete, sparse frames due to context limits, and sparse sampling inevitably discards temporal information.
+We adopt a unified experimental design centered on controlling information loss through frame sampling density.
+By systematically varying visual input from black-video and two-endpoint controls through sparse (0.02 to 0.2 FPS) to denser (1 to 2 FPS) sampling across matched thinking and no-thinking modes on VideoMME, Video-MMMU, and LVBench, we diagnose benchmark shortcuts, evaluate our grounded benchmark, and measure how reasoning scales with visual information availability.
+
+Key findings.
+Our investigation yields four main findings.
+First, existing benchmarks contain widespread shortcuts: response-level classification with human validation identifies shortcut routes in 33.33% of VideoMME, 41.00% of Video-MMMU, and 12.46% of LVBench questions ().
+Second, temporal grounding exposes a wide evaluation gap: requiring both correct answers and temporal localization shows that models frequently answer multiple-choice questions correctly without locating supporting video evidence.
+Third, reasoning gains on existing benchmarks concentrate on detected shortcut questions: thinking improves accuracy by +3.99 percentage points on shortcut items versus $-2.84$ points on the remaining questions, a +6.83-point paired contrast with a 95% confidence interval of [+5.68, +7.98], whereas on reasoning yields small or mixed shifts under sparse sampling and grows with frame density across model families.
+Fourth, input scaling outweighs output scaling under sparse inputs for Qwen3-VL: raising frame sampling density from 0.2 to 1 FPS adds +19.84 answer-accuracy points on average, compared with +1.44 points from enabling reasoning at 1 FPS, while Gemma-4 exhibits stronger reasoning gains once visual context is available.
+
+Contributions.
+We introduce a human-validated four-category shortcut taxonomy and a response-level analysis of three widely used video benchmarks.
+Complementing this taxonomy, provides a 1,500-question benchmark that jointly evaluates multiple-choice accuracy and temporal grounding, reducing shortcut-credited responses to 3.27% under grounded scoring.
+Together, these contributions enable controlled comparisons of frame sampling density and inference-time reasoning across the Qwen3-VL and Gemma-4 families, clarifying how visual input budgets govern test-time reasoning.
+
+## Video Reasoning with RLVR
+
+Following the success of reinforcement learning from verifiable rewards (RLVR) on mathematical and code reasoning, numerous works have applied RLVR to video understanding, where video frames and questions are provided to VLMs for reasoning before answering.
+Recent efforts span supervised fine-tuning with chain-of-thought, reinforcement learning with temporal rewards, and test-time scaling through extended inference.
+Video-R1 introduces T-GRPO for temporal reasoning, Time-R1 applies RL to temporal video grounding, and VideoChat-R1.5 explores iterative perception.
+These approaches motivate asking how test-time reasoning interacts with the visual evidence supplied to the model.
+
+Our controlled study examines how information loss from sparse frame sampling constrains reasoning and compares increasing frame sampling density against enabling reasoning on fixed sampled frames.
+For Qwen3-VL on, stepping from 0.2 to 1 FPS adds +19.84 answer-accuracy points, compared with +1.44 points from enabling reasoning at 1 FPS.
+Concurrent studies including CyberV, CoT-Vid/VISTA, and Rethinking Chain-of-Thought Reasoning for Videos examine model- and input-dependent video reasoning behavior, while the VISTA augmentation framework addresses long-duration and high-resolution inputs.
+Complementing these works, we pair matched thinking toggles with fixed visual inputs, response-level shortcut groups, and temporal grounding.
+
+## Evaluation of Video Understanding
+
+Video understanding benchmarks have evolved toward comprehensive evaluation protocols.
+VideoMME assesses perception, cognition, and temporal reasoning across diverse video durations, Video-MMMU evaluates multi-stage knowledge acquisition on educational videos, and LVBench targets long-form videos while filtering text-answerable items against GPT-4.
+Earlier suites including MVBench, EgoSchema, and TempCompass established key foundations for temporal evaluation.
+
+Despite careful curation, multiple-choice video benchmarks remain vulnerable to unintended cues.
+Behavioral studies report strong text-only accuracy, attention analyses uncover text-over-visual bias, and benchmark audits highlight visual redundancy and frame-sampling sensitivity.
+Building high-quality video benchmarks requires substantial effort: unlike single-image labeling, video annotation demands watching full sequences and crafting questions that test event-level comprehension, motivating evaluation protocols that verify evidence localization directly.
+
+## Shortcuts in Vision and Language
+
+Shortcut learning, in which models rely on surface patterns instead of intended task comprehension, poses ongoing challenges in multimodal evaluation.
+Vision-language models inherit strong textual priors from their language model backbones, enabling correct answers through linguistic conventions, answer-choice patterns, or memorized facts.
+For image evaluation, MMStar similarly identified benchmark items solvable without visual dependency.
+
+In the video domain, prior studies filter LLM-answerable questions and construct temporal-bias or language-bias diagnostics, while grounded VideoQA evaluates answers together with temporal evidence.
+Building on grounded VideoQA, our work connects response-level shortcut classification directly to matched reasoning effects across frame sampling densities and introduces to evaluate answer accuracy alongside temporal localization.
+
+## Identifying Shortcuts in Common Video Reasoning Benchmarks
+
+An extreme diagnostic of the information-loss bottleneck introduced in is to ask whether video-language models can answer correctly when the source video is replaced with black frames.
+Correct answers under removed visual input reflect language priors or memorized world knowledge rather than comprehension of the queried video event.
+We pair this control with minimal-frame and sparse frame budgets as a systematic probe for shortcut exploitation across benchmarks.
+
+Methodology.
+We toggle official thinking modes on and off across the Qwen3-VL and Gemma-4 series while holding the checkpoint, question, answer options, and sampled frames fixed within each pair. (Results for additional VLMs, including Qwen2.5-VL, Video-R1, and Open-O3-Video, appear in.
+Visual input settings progress from black-video and two-endpoint controls through sparse sampling (0.02 to 0.2 FPS) up to denser sampling (1 to 2 FPS), with sequences capped at 768 frames and spatial resolution adapted within the model's pixel budget (); in the black-video control, visual tokens remain present and Video-MMMU Adaptation items retain their static question image.
+By examining cases where Qwen3-VL answers correctly under removed or sparse visual input and inspecting its chain-of-thought traces, we identify recurring patterns of shortcut use and classify them at scale under a human-validated taxonomy ().
+
+## A Taxonomy of Shortcuts
+
+Because video reasoning models emit chain-of-thought traces before their final choice, those traces reveal whether responses rely on visual events, textual priors, or option structure, even though individual traces can occasionally hallucinate details.
+Manual examination of successful sparse-input responses surfaces two broad families of shortcuts that bypass temporal video comprehension ().
+
+Text-Only Shortcuts enable answering questions without observing video content: (I-A) World Knowledge Priors draw on specialized domain facts, definitions, or theories memorized during pretraining, and (I-B) Answer-Choice Shortcuts exploit linguistic cues or structural asymmetries in the question and candidate options.
+Frame-Level Shortcuts reduce video understanding to static image recognition solvable from minimal visual input: (II-A) Persistent Details query visual elements present throughout the clip (such as watermarks, text overlays, or static scene attributes visible in nearly any frame), and (II-B) Superficial Recognition requires only coarse categorical recognition answerable from a single snapshot (for example, identifying a clip as ``sports'' from one frame of a soccer field).
+
+To apply this taxonomy at scale, we designed structured decision guidelines () and used GPT-5 with reasoning enabled to classify correct responses obtained under removed or minimal visual input.
+Given the question text, answer options, correct answer, and model reasoning trace, the classifier determines whether the response relies on world knowledge (I-A), answer-choice structure (I-B), persistent details (II-A), superficial recognition (II-B), or no systematic shortcut.
+Human validation across 200 sampled labels confirms 96.00% agreement with our taxonomy criteria ().
+
+## Widespread Shortcuts Across Benchmarks
+
+Table reports shortcut distributions across three widely used video understanding benchmarks.
+A substantial share of questions admits text-only or frame-level solution routes without requiring temporal integration.
+Deduplicating question identifiers within each category and taking their union yields 33.33% on VideoMME, 41.00% on Video-MMMU, and 12.46% on LVBench, as individual questions can exhibit multiple routes.
+World knowledge (I-A) accounts for 29.44% of Video-MMMU questions, while answer-choice structure (I-B: 11.74%) and superficial recognition (II-B: 10.19%) are prominent on VideoMME.
+Even LVBench, curated with blindness filtering against GPT-4 and GLM-4 answers, retains 12.46% detected text-only and frame-level shortcuts under stronger reasoning probes.
+
+For the reasoning comparisons in, we hold this stratification fixed across all evaluated conditions and score each group directly, spanning 899 evaluated shortcut (SC) items on VideoMME, 369 on Video-MMMU, and 193 on LVBench alongside their remaining complements (Non-SC).
+Evaluating matched thinking and no-thinking runs on these fixed partitions measures directly whether reasoning gains reflect broad video comprehension or concentrate on shortcut-accessible items.
+
+These findings highlight a core limitation of answer-only multiple-choice evaluation for video understanding.
+When models reach correct choices through language priors, memorized facts, or single-frame cues, aggregate accuracy conflates shortcut exploitation with temporal event comprehension, motivating grounded evaluation protocols that require verifiable temporal localization alongside correct answers.
+
+## TGVMME: Benchmarking Video Understanding with Temporal Grounding
+
+Having identified widespread shortcuts in existing benchmarks, we now introduce (Temporally Grounded Video Multi-Modal Evaluation), a benchmark designed to evaluate video understanding through temporal grounding.
+Unlike benchmarks that score multiple-choice answer selection alone, requires models both to choose the correct answer and to localize the temporal segment supporting that answer.
+We construct from human temporal video grounding annotations through a video-conditioned generation and filtering pipeline (), reporting both standard answer accuracy and temporally grounded accuracy.
+
+## Benchmark Construction and Curation
+
+builds on 800 human-annotated temporal video grounding (TVG) instances from TVGBench, spanning five diverse source datasets: ActivityNet (168), Charades (138), EgoNLQ (168), HiRest (158), and TACoS (168).
+Each source annotation pairs a natural-language event query with human-verified start and end timestamps indicating when the queried event occurs in the video, which we expand into grounded multiple-choice questions ().
+
+Question expansion and option generation.
+Starting from a TVG query (e.g., ``ensure air can get around the wood'') and its reference time range, Qwen3-VL-32B-Thinking receives the source video, query, and interval to generate self-contained multiple-choice questions with plausible distractors and supporting visual cues.
+Conditioning generation jointly on the video and target interval produces event-specific questions that probe visual details within the segment rather than merely paraphrasing the source query, while inheriting the human-annotated interval as the reference for grounding evaluation.
+
+Quality control and shortcut filtering.
+Generated candidates undergo structural validation followed by behavioral shortcut filtering based on Qwen3-VL-2B and 8B answer correctness under removed and minimal visual inputs.
+Behavioral filtering removes 240 shortcut-prone candidates from the 1,740-item validated pool, yielding the fixed 1,500-question benchmark evaluated throughout this paper ().
+To verify item quality directly, a human annotator inspected 150 sampled questions for video relevance, option consistency, and answer correctness, accepting 139 items (92.7%;).
+
+## Evaluation Protocol: Grounded Accuracy
+
+We introduce Temporally Grounded Accuracy (TG) as our primary main-table metric, requiring a model simultaneously to select the correct answer option and to predict a temporal interval with strictly positive overlap with the reference time range.
+This joint criterion separates evidence-backed comprehension from unlocalized guesses by requiring models to identify both what happens and when it occurs.
+
+To measure localization precision at stricter overlap thresholds, we also report answer-correct tIoU@0.5 and IoP@0.5, full-benchmark mean tIoU and mean IoP, and paired bootstrap confidence intervals in.
+Here tIoU divides intersection duration by union duration, whereas IoP divides intersection duration by predicted duration; all matched evaluations score the fixed 1,500-question set with malformed answers counted incorrect and invalid spans assigned zero overlap.
+Standard multiple-choice accuracy serves as the ungrounded reference, so comparing answer accuracy against grounded accuracy directly measures how often models answer correctly without localizing supporting video evidence.
+
+## Cross-Benchmark Validation of Quality
+
+To assess alongside existing benchmarks, we apply the same response-level shortcut classifier used in Table.
+Whereas unique shortcut-labeled questions reach 33.33% on VideoMME, 41.00% on Video-MMMU, and 12.46% on LVBench, contains 149 shortcut-labeled items under answer-only scoring (9.93%).
+
+When shortcut classification additionally requires positive temporal overlap before crediting a response, only 49 questions (3.27%) qualify across categories.
+Pairing multiple-choice answering with temporal localization thus sharply reduces shortcut-credited success, providing a clean foundation for analyzing how visual frame budgets and inference-time reasoning interact in.
+
+## Analyzing Reasoning on Videos
+
+Using alongside VideoMME, Video-MMMU, and LVBench, we now conduct controlled experiments to study when inference-time reasoning improves video understanding and how enabling thinking compares with supplying denser video frames.
+Across all 1,500 questions, our results show that performance under sparse frame sampling is bounded primarily by available visual evidence: for Qwen3-VL, raising frame sampling density from 0.2 to 1 FPS delivers far larger accuracy gains than enabling reasoning at a fixed frame rate.
+
+## Inference-Time Reasoning Benefits Scale With Frame Budget
+
+Reusing the matched-frame protocol of across Qwen3-VL and Gemma-4 (toggling thinking on and off across black-video, minimum-input, sparse 0.02 to 0.2 FPS, and denser 1 to 2 FPS regimes), we turn from which questions admit shortcuts to when reasoning helps under grounded evaluation.
+Sparse FPS reflects a widespread practical constraint: fixed frame caps on multi-minute videos supply low effective temporal density, as shown by the visual-token projections in Figure ().
+
+ R0.53 
+ Reasoning benefits scale with frame sampling density.
+Thinking-mode multiple-choice (MCQ) and positive-overlap grounded accuracy (TG, %) across 1,500 questions; $ $ reports thinking minus no-thinking in percentage points.
+Bold marks each model's maximum across the displayed FPS settings.
+
+ 5.5pt
+ 1.14!
+
+Reasoning helps when sufficient evidence is given and yields small or mixed effects otherwise.
+Table reveals distinct sparse and dense regimes across the five displayed models.
+Under sparse sampling, reasoning effects remain small or mixed: thinking produces modest or negative shifts for Qwen3-VL when frames are sparse, while Gemma-4 retains moderate positive lifts.
+At 0.02 FPS, Qwen3-VL shifts by $-3.20$ MCQ points (2B), +0.67 points (4B), and $-4.47$ points (8B), while grounded accuracy drops by $-3.00$ TG points on the 8B model.
+
+On language tasks, extended chains of thought help even with concise inputs by surfacing latent parametric knowledge.
+Video reasoning additionally depends on sampled visual evidence: a longer reasoning trace cannot observe the temporal order of events from frames the model never received.
+At sparse FPS, extended traces rely heavily on generic priors and option-elimination heuristics; when those priors match the target choice, multiple-choice accuracy can hold steady without accurate temporal localization.
+
+Both families benefit from reasoning when frames are sufficient.
+The pattern shifts markedly at higher frame sampling densities.
+For Qwen3-VL, reasoning yields positive MCQ gains across all three sizes at 1 FPS and grows at 2 FPS to +2.60 (2B), +4.40 (4B), and +0.47 (8B) points, accompanied by larger grounded gains of +5.47, +4.00, and +2.20 TG points.
+Gemma-4-E2B and E4B follow the same upward progression from sparse to dense sampling with larger magnitudes: at 1 FPS, thinking adds +8.13 MCQ points (E2B) and +6.27 points (E4B), alongside +7.47 and +15.33 TG points (with both variants reaching peak MCQ accuracy at 1 FPS).
+Across both families, reasoning utility grows as denser frames supply visual context for cross-frame integration.
+
+Stricter overlap thresholds reinforce this sparse-to-dense progression.
+At 0.02 FPS, none of the six evaluated Qwen3-VL and Gemma-4 models achieves a positive answer-correct tIoU@0.5 or IoP@0.5 gain whose paired 95% bootstrap confidence interval excludes zero; at 2 FPS, four of the six models improve on both strict metrics with 95% intervals entirely above zero.
+Within Gemma-4, scaling up to Gemma-4-31B raises no-thinking 1 FPS performance to 70.67% MCQ and 52.47% TG accuracy, leaving little room for further thinking-toggle gains ($-0.40$ MCQ points at 1 FPS and $+0.53$ points at 2 FPS, with a $-2.93$-point shift on joint IoP@0.5 at 1 FPS;).
+Comparing joint against conditional IoP@0.5 within correct answers further separates answer selection from boundary precision: at 2 FPS with thinking enabled, Qwen3-VL-4B reaches 67.06% conditional IoP@0.5 (45.73% joint), whereas Gemma-4-E2B reaches 31.22% conditional IoP@0.5 (13.80% joint).
+Purpose-trained video reasoners follow the same visual-evidence dependence: Open-O3-Video raises grounded accuracy from 11.47% under black video to 18.60% at 2 FPS (+7.13 TG points), while denser sampling also cuts Qwen3-VL-8B strict-parser invalid-answer rates from 18.40% at 0.02 FPS to 7.40% at 2 FPS (,).
+
+Visual evidence as a primary constraint.
+Together, these results show that under sparse frame sampling, visual information captured in the sampled frames governs accuracy while output-side reasoning offers limited compensation.
+Unlike pure language reasoning where extended thinking draws on parametric knowledge, video reasoning cannot observe visual events that frame sampling has discarded, motivating a direct comparison between adding frames and enabling longer reasoning chains.
+
+## Input Scaling Outperforms Output Scaling for Qwen3-VL
+
+R0.56 
+ Visual input scaling versus enabling thinking across frame densities.
+Absolute MCQ gains (percentage points) on 1,500 questions with unweighted Qwen3-VL family means; bold marks the larger gain within each pair.
+Frame steps hold thinking enabled across adjacent densities, whereas thinking toggles hold FPS fixed.
+
+ 4.5pt
+ 1.15!
+
+Having established that reasoning depends on frame availability, we directly compare stepping up visual input density (frames) against enabling output-side thinking at fixed frame rates.
+Table reports absolute MCQ accuracy gains across Qwen3-VL sizes on the same 1,500 runs as Table, characterizing configuration-level accuracy gains alongside the token and latency profiles in.
+
+Input scaling delivers substantially larger gains across sparse-to-dense steps.
+Stepping from black video to sparse sampling (0.2 FPS) yields +17.13 percentage points of family-averaged Qwen3-VL MCQ improvement, and stepping from 0.2 to 1 FPS adds +19.84 points.
+In contrast, enabling thinking changes family-averaged accuracy by $-0.13$ points at 0.2 FPS, +1.44 points at 1 FPS, and +2.49 points at 2 FPS.
+Across the sparse-to-dense transition from 0.2 to 1 FPS, adding frames provides more than 13 times the average MCQ gain of enabling reasoning at 1 FPS (+19.84 versus +1.44 points), and still exceeds the largest 2 FPS reasoning gain (+2.49 points).
+Grounded accuracy widens this contrast further: stepping from 0.2 to 1 FPS raises family-averaged Qwen3-VL grounded accuracy by +27.47 TG points (+25.53, +27.67, and +29.20 across 2B, 4B, and 8B), exceeding 10 times the +2.62-point average TG lift from enabling thinking at 1 FPS.
+
+Stepping further from 1 to 2 FPS yields a smaller +3.13-point family-average gain, showing diminishing marginal returns once primary visual events are sampled.
+Relative sensitivity to frames versus thinking also depends on model family: between 0.2 and 1 FPS, Gemma-4-E2B gains +5.53 MCQ points from denser frames compared with +8.13 points from enabling thinking at 1 FPS ().
+Meanwhile, Appendix shows that sparse visual inputs trigger markedly longer thinking traces, so denser 1 FPS evaluation can even run faster end-to-end than removed-video thinking runs.
+
+## Reasoning Gains on Existing Benchmarks Are Concentrated on Shortcuts
+
+Having shown that reasoning gains on scale with frame coverage, we examine how reasoning effects distribute across existing benchmarks.
+We evaluate Qwen3-VL with and without thinking across our fixed shortcut (SC) and remaining (Non-SC) partitions on VideoMME, Video-MMMU, and LVBench to test whether aggregate gains concentrate on shortcut-solvable items.
+
+Table reveals a pronounced asymmetry across the 36 benchmark-by-size-by-input conditions: enabling thinking improves accuracy in 28 of 36 shortcut cells, compared with 15 of 36 remaining-question cells.
+On VideoMME, the 2B and 4B models improve shortcut accuracy by +1.78 to +11.90 points across visual input conditions, whereas remaining-question deltas span $-4.78$ to +0.89 points.
+Video-MMMU shows an even sharper contrast: for the 2B model, reasoning boosts shortcut accuracy by +11.11 to +26.56 points while remaining-question changes range from $-13.75$ to +2.64 points across sampling densities.
+Qwen3-VL-8B on VideoMME and LVBench forms a notable model-specific exception, losing accuracy in both partitions across all four displayed conditions alongside elevated invalid-answer rates under extended thinking traces ().
+
+Explaining apparent reasoning gains on existing benchmarks.
+This partition asymmetry clarifies how aggregate reasoning gains emerge on VideoMME and Video-MMMU, where detected shortcuts constitute 33.33% and 41.00% of questions (Table).
+Averaging each question's paired thinking effect across the three Qwen3-VL sizes and four input conditions in Table, the 1,461 shortcut questions gain +3.99 percentage points compared with $-2.84$ points across the 3,688 remaining questions: a +6.83-point paired contrast with a 95% confidence interval of [+5.68, +7.98] (retaining invalid outputs as incorrect).
+Decomposing this question-weighted interaction by benchmark mirrors each suite's shortcut profile: Video-MMMU, where world-knowledge shortcuts reach 29.44%, exhibits a +17.33-point contrast ([+14.54, +20.13]), compared with +3.93 points on VideoMME ([+2.51, +5.36]) and +1.64 points on blindness-filtered LVBench ([$-0.68$, +3.93];).
+Strong gains on shortcut-accessible items thus lift whole-benchmark averages even when performance on the remaining questions stagnates or drops.
+Extending the same fixed stratification to denser 2 FPS input on VideoMME and Video-MMMU preserves this pattern in five of six matched settings: on Video-MMMU at 2 FPS, all three Qwen3-VL sizes improve shortcut accuracy by +15.45 to +21.14 points compared with +0.19 to +8.10 points on remaining questions ().
+
+Connecting grounded evaluation to existing-benchmark behavior.
+ complements this partition analysis by requiring every credited answer to localize its supporting temporal interval.
+Whereas showed that denser frames raise family-averaged answer accuracy by +2.49 points for Qwen3-VL at 2 FPS and +7.20 points for Gemma-4-E2B/E4B at 1 FPS, strict localization remains substantially harder: at 1 FPS, Gemma-4-E2B gains +8.13 MCQ points alongside +0.80 joint tIoU@0.5 and +3.27 joint IoP@0.5 points, while Gemma-4-E4B pairs its +6.27-point MCQ lift with +5.13 joint tIoU@0.5 and +7.00 joint IoP@0.5 points ().
+By contrast, Qwen3-VL-8B at 1 FPS gains +1.87 positive-overlap TG points while shifting by $-2.20$ points on joint tIoU@0.5 as emitted spans broaden beyond tight event boundaries.
+Grounded evaluation thus measures an evidence-localization requirement that multiple-choice accuracy alone leaves untested.
+
+Behavioral synthesis.
+When sampled frames are sparse, extended chains of thought readily draw on world knowledge, option structure, and static visual cues on shortcut-accessible items while struggling to infer unobserved temporal events.
+Across our matched evaluations, test-time reasoning amplifies shortcut performance on standard benchmarks far more than non-shortcut comprehension, whereas genuine grounded gains require adequate frame sampling alongside temporal localization.
+
+## Conclusion
+
+We investigated whether high multiple-choice scores and test-time reasoning gains on modern video benchmarks reflect genuine grounded understanding.
+By systematically varying frame sampling density across matched thinking and no-thinking evaluations, we showed that popular benchmarks contain substantial shortcuts (33.33% on VideoMME, 41.00% on Video-MMMU, and 12.46% on LVBench) that let models bypass temporal event comprehension, and that requiring temporal grounding exposes a wide gap between answer selection and evidence localization.
+To address these limitations, we introduced a human-validated four-category shortcut taxonomy together with, a 1,500-question benchmark that requires both correct multiple-choice answers and temporal localization while reducing shortcut-credited responses to 3.27%.
+
+Evaluating Qwen3-VL and Gemma-4 across and existing benchmarks clarifies how visual frame budgets govern test-time reasoning.
+On, inference-time reasoning yields small or mixed shifts under sparse sampling and scales up with denser frame coverage (+2.49 average MCQ points for Qwen3-VL at 2 FPS and +7.20 points for Gemma-4-E2B/E4B at 1 FPS).
+Across existing benchmarks, reasoning gains concentrate on detected shortcut questions (+3.99 versus $-2.84$ points, a +6.83-point paired contrast), whereas stepping Qwen3-VL from 0.2 to 1 FPS on delivers +19.84 MCQ points and +27.47 TG points compared with +1.44 MCQ and +2.62 TG points from enabling thinking at 1 FPS.
+
+These results carry direct implications for video-language modeling and benchmark design: unlike pure language reasoning, where extended thinking can surface latent parametric knowledge, reasoning cannot recover temporal information that frame sampling has discarded.
+Evaluation protocols for video reasoning should therefore report visual input budgets, output-validity rates, and generated token counts alongside accuracy across matched frame-rate sweeps.
+Pairing option selection with verifiable temporal localization ensures that language priors, answer-choice heuristics, and static scene cues cannot substitute for temporal event comprehension.
+
+Our controlled comparisons focus on uniform frame-grid sampling up to a 768-frame ceiling and official template-level thinking toggles in open-weight VLMs, while shortcut labels capture observable model solution routes validated on stratified human samples ().
+Future work can extend this grounded evaluation framework to adaptive frame-selection policies, streaming memory architectures for hour-scale videos, and post-training objectives that jointly optimize answer accuracy and temporal boundary precision.
+ ieeenat_fullname
+ *
+ references
+
+## Visual Budgets for Long-Form Video
+
+Stepping up frame sampling density and enabling test-time thinking affect distinct stages of VLM inference: visual encoding and prefill versus autoregressive decoding.
+This section characterizes how video duration and sampling rate translate into visual token demand across benchmarks, providing context for the accuracy comparisons in Table.
+
+## Frame Counts and Token Budgets
+
+Under a constant per-frame token allocation, uncapped visual-token demand scales linearly with both video duration and frame sampling density.
+Figure illustrates this growth by extrapolating fixed per-frame token counts from a 0.1 FPS reference across Video-MMMU, VideoMME, and LVBench.
+At 1 FPS, uncapped projections reach approximately 182K, 340K, and 932K visual tokens per question on the three benchmarks, respectively.
+
+In practice, long-form videos hit sequence or frame caps well before reaching dense uniform coverage at full spatial resolution.
+Practical inference pipelines therefore balance frame caps, adaptive spatial downsampling, prefill attention cost, and KV-cache capacity, making effective temporal coverage a central constraint on long-video evaluation ().
+
+## Additional TGVMME Results
+
+Complementing the main-text comparisons on Qwen3-VL and Gemma-4, Table reports performance for Qwen2.5-VL, Video-R1, and Open-O3-Video alongside Qwen3-VL across all six visual input budgets.
+Because Video-R1 and Open-O3-Video operate exclusively in thinking mode without a paired no-thinking toggle, their rows characterize how purpose-trained video reasoners scale with visual frame availability.
+
+Across all 1,500 questions, Open-O3-Video raises grounded accuracy from 11.47% under black-video input to 18.60% at 2 FPS (+7.13 percentage points).
+Video-R1 similarly improves grounded accuracy from 9.87% under black video to 11.93% at 0.2 FPS (+2.06 points); its 2 FPS entry reflects the 128 completed predictions available in that setting and is marked accordingly.
+Complete paired Qwen3-VL and Gemma-4 scores, multi-threshold localization metrics, and bootstrap confidence intervals are provided in.
+
+## Shortcut Classification Guidelines
+
+To scale our shortcut taxonomy consistently across benchmarks, the LLM classifier receives each item's identifier, question stem, candidate options, ground-truth answer, and correct Qwen3-VL thinking responses obtained under removed or sparse visual inputs (without access to the raw video).
+The classifier identifies whether the reasoning trace exhibits a clear shortcut route returning I-A, I-B, II-A, II-B, or N when no shortcut route is evident alongside a concise justification.
+
+Each label corresponds to a concrete solution route: World-knowledge shortcuts (I-A) supply factual or domain knowledge sufficient to answer without observing the video event; Answer-choice shortcuts (I-B) rely on option asymmetry, phrasing cues, or common-sense elimination; Persistent-detail shortcuts (II-A) anchor on static text overlays, watermarks, or scene attributes visible across frames; and Superficial-recognition shortcuts (II-B) solve the item from coarse scene or activity recognition on a single snapshot.
+
+Classification proceeds hierarchically.
+Correct black-video responses are checked first for coherent knowledge-based (I-A) or option-structure (I-B) derivations, setting aside ungrounded guesses or hallucinated visual descriptions.
+Minimal- and sparse-vision responses answered correctly are then examined for persistent details (II-A) or coarse categorical recognition (II-B).
+Because distinct responses to the same item can surface different routes, Table deduplicates question IDs within each category and reports their unique union across categories.
+The resulting shortcut (SC) and remaining (Non-SC) partitions are held fixed across all matched reasoning comparisons, including the 2 FPS evaluations in.
+
+On, we apply the same classifier under two response-filtering criteria across Qwen3-VL sizes: the answer-only criterion selects items answered correctly across sampled visual controls, whereas the grounded criterion additionally requires strictly positive temporal overlap on those predictions.
+Running independent classification and deduplication on each candidate set yields 149 answer-only shortcut items (9.93%) and 49 grounded shortcut items (3.27%).
+
+## Shortcut Annotation Validation
+
+To verify classifier precision, we sampled 50 positive predictions from each of the four shortcut categories across VideoMME, Video-MMMU, and LVBench (200 items total).
+A human reviewer inspected each question, option set, correct answer, reasoning trace, and predicted category against the taxonomy definitions.
+As summarized in Table, 192 of 200 assignments (96.00%) were confirmed.
+
+Among the eight flagged cases, a few world-knowledge predictions cited a related domain fact that did not by itself determine the correct choice, while several answer-choice and superficial-recognition cases blended partial visual cues with option elimination; all 50 persistent-detail predictions were accepted.
+
+## Whole-Benchmark FPS Progression
+
+To complement the shortcut-stratified results in Table, Table reports unstratified whole-benchmark accuracy across visual input budgets on VideoMME, Video-MMMU, and LVBench.
+Paired partition-level confidence intervals and output-validity rates appear in.
+
+## Human Validation
+
+To evaluate benchmark item quality, a human annotator reviewed a random sample of 150 questions against the source videos.
+Each item was checked across three criteria: relevance of the question to the video event, consistency of the candidate options with the video, and unambiguous correctness of the ground-truth answer.
+An item passed only when all three criteria were satisfied; 139 of 150 sampled items passed (92.7%).
+
+Among the 11 flagged items, the primary issue was subtle distractor overlap rather than factual fabrication for instance, a question regarding a ladder beside a wooden structure where both ``leaning against the side'' and ``positioned at the base'' were visually plausible, or fine-grained posture descriptions near segment transitions.
+To maintain strict protocol consistency, all evaluations in this paper score the complete fixed set of 1,500 questions paired with their inherited human TVGBench timestamps.
+
+## Inference Cost Analysis
+
+Figure tracks average generated token counts across visual input budgets and thinking modes.
+When visual input is sparse or absent, thinking-enabled models generate substantially longer chains of thought exceeding 3,000 output tokens at peak for Qwen3-VL-8B before converging to shorter traces as denser frames resolve visual ambiguity, whereas no-thinking runs remain concise throughout.
+
+Figure reports corresponding per-question wall-clock latency profiles on VideoMME.
+Because autoregressive decoding dominates runtime when reasoning traces grow long, removing frames can lengthen rather than shorten end-to-end inference: for Qwen3-VL-2B with thinking enabled, average runtime drops from roughly 57 seconds per question under black-video input to 23 seconds at 1 FPS.
+Supplying informative frames can thus simultaneously raise accuracy (Table) and curb excessive speculative decoding.
+
+## Data and Code Artifacts
+
+Benchmark questions and reference intervals are stored in artifacts/tgvmme/tgvmme.jsonl, inference scripts in artifacts/tgvmme/, and response-level shortcut annotations in artifacts/shortcut_annotations/.
+Because builds on source videos from TVGBench, the artifact README details how to place the TVGBench video files alongside the benchmark JSONL prior to evaluation.
+
+## Limitations and Broader Impact
+
+Our controlled comparisons focus on open-weight video-language models evaluated under uniform frame-grid sampling and official thinking-mode toggles.
+Extending grounded evaluation to adaptive frame-selection policies, streaming video architectures, and broader post-training regimes is a natural next step.
+In addition, our shortcut taxonomy captures observable solution routes in model outputs across sampled visual controls, and human validation was conducted on stratified subsets of benchmark items and shortcut labels rather than exhaustively re-annotating every generated detail at the sub-interval level.
+
+By pairing multiple-choice accuracy with temporal localization, encourages evaluation practices that reward verifiable visual evidence over textual or single-frame shortcuts.
+Stronger grounded evaluation can benefit applications where video claims require auditable temporal provenance.
+At the same time, high benchmark scores should still be interpreted within domain and sampling constraints, and advances in temporal video localization carry dual-use considerations in sensitive surveillance contexts.
+This work releases evaluation data, annotations, and scripts for research benchmarking rather than new foundation models.
+
+## Evaluation Protocol
+
+This section details the model configurations, visual input controls, answer and timestamp extraction rules, and paired bootstrap estimators used across all experiments.
+
+## Input and Generation Controls
+
+Existing-benchmark experiments evaluate Qwen3-VL-2B, 4B, and 8B thinking checkpoints in matched modes: no-thinking closes the reasoning block immediately in the chat template, whereas thinking allows free-form chain-of-thought generation prior to the final answer.
+Gemma-4 evaluations toggle the official enable_thinking template flag across the E2B, E4B, and 31B checkpoints.
+Each matched pair therefore shares identical model weights and sampled visual inputs, isolating the effect of the thinking configuration.
+
+Visual input controls span six settings.
+The black-video control substitutes a 1.125-second black clip yielding two blank frames on the standard video-sampling path (while preserving static Adaptation images in Video-MMMU).
+In the minimum-input / endpoint control, the model receives the first and last real video frames (recorded under metadata key 0.002 and labeled Min in tables).
+Positive requested frame rates (0.02, 0.2, 1, and 2 FPS) sample uniformly spaced, endpoint-inclusive frame indices up to a 768-frame cap, adapting per-frame spatial resolution to stay within the visual pixel budget without prompt truncation.
+Under this 768-frame ceiling, 1,521 of 2,700 VideoMME items and 561 of 900 Video-MMMU items reach the cap at 2 FPS, and 730 of 1,549 LVBench items reach it at 0.2 FPS (a representative Qwen3-VL-2B run on Video-MMMU at 0.2 FPS peaks at 111,308 input tokens within its 128,000-token context window).
+
+Generation allows up to 8,192 output tokens, with sampled-decoding defaults of temperature 0.6, top-$p$ 0.95, and top-$k$ 20.
+Every condition is scored over the full benchmark denominator, with missing or malformed outputs retained as incorrect.
+
+## Answer Extraction and Temporal Scoring
+
+On VideoMME, Video-MMMU, and LVBench, our answer parser extracts predictions from explicit answer tags, structured fields, final-answer markers, or unambiguous terminal choices matching the item's valid option set; conflicting or missing choices are marked invalid.
+Video-MMMU items are indexed with split-aware keys across Perception, Comprehension, and Adaptation, preserving each item's native option count or open-ended format.
+
+On, models are prompted to emit a JSON object containing answer and timerange fields (with timestamps in numeric seconds or clock format).
+Strict parsing accepts valid structured JSON or a unique quoted answer field rather than free-text guessing from reasoning prose, rejecting conflicting choices, missing fields, or reversed interval endpoints; the prompt's formatting example (D, [12.0, 17.5]) is ignored whenever a distinct structured prediction is present.
+
+All matched comparisons use the full 1,500-question denominator (with the 128-item Video-R1 2 FPS run marked separately in Table).
+Joint grounding metrics require a correct multiple-choice answer together with strictly positive overlap (TG) or overlap meeting threshold $ \0.1, 0.3, 0.5, 0.7$ under tIoU or IoP, evaluated directly on emitted intervals without duration clipping.
+Mean tIoU and mean IoP average overlap across all 1,500 questions with invalid spans assigned zero; because an instantaneous point prediction inside a positive-length target interval yields $IoP=1$ and $tIoU=0$, reporting both metrics jointly captures precision and full-segment coverage.
+
+## Paired Uncertainty and Aggregation
+
+For each matched pair on question $i$, let $d_i = y_i^R - y_i^NR \-1, 0, 1$ denote the binary accuracy difference between thinking and no-thinking modes (with invalid outputs scored $0$).
+We report the percentage-point effect $100 d$ alongside percentile 95% confidence intervals computed from 10,000 paired question-level bootstrap resamples.
+
+To summarize existing-benchmark behavior in Table, we first average $d_i$ within each question across the three Qwen3-VL model sizes and four visual input regimes of Table, then compute the difference between the shortcut-group (SC) and remaining-group (Non-SC) question means.
+Bootstrap resampling draws questions with replacement within each group while keeping all 12 condition pairs per resampled question intact, weighting individual questions equally in both per-benchmark and pooled estimates.
+
+## Benchmark Construction and Annotation
+
+pairs video-conditioned multiple-choice questions with human-annotated temporal boundaries from TVGBench, combining event-specific visual question answering with verifiable segment localization.
+
+## Interval-Conditioned Question Generation and Filtering
+
+Construction starts from 800 human-annotated TVGBench instances spanning five diverse video datasets: 168 from ActivityNet, 138 from Charades, 168 from EgoNLQ, 158 from HiRest, and 168 from TACoS.
+For each source instance, Qwen3-VL-32B-Thinking receives the video, original retrieval query, ground-truth start and end timestamps, and total video duration, and is prompted to generate three to four self-contained multiple-choice questions (four to eight options each) with plausible distractors and supporting cue descriptions, avoiding explicit timestamp giveaways.
+Conditioning on the video alongside the target interval yields questions grounded in concrete actions and objects within the annotated event rather than simple lexical paraphrases of the source query.
+
+Generated candidates undergo structural validation to remove malformed option sets or broken video references, followed by behavioral shortcut filtering using Qwen3-VL-2B and 8B across removed and sparse visual inputs.
+From the resulting 1,740-item validated candidate pool, behavioral filtering removes 240 shortcut-prone items to establish the fixed 1,500-question release evaluated throughout this paper, complemented by the human quality validation in.
+
+## Complete Paired Results
+
+The tables below provide the full model-by-condition results supporting.
+Every table evaluates the fixed 1,500-question benchmark across all six visual input settings, accompanied by paired 95% bootstrap confidence intervals at 0.02, 0.2, 1, and 2 FPS.
+
+## Results by Model
+
+Table compares joint answer-and-grounding IoP@0.5 against conditional IoP@0.5 (computed over each mode's correct-answer subset) at 1 and 2 FPS, while Tables and report strict-parser invalid-output rates.
+
+ Tables and report complete scores and paired reasoning effects for Qwen3-VL-2B.
+
+ Tables and report complete scores and paired reasoning effects for Qwen3-VL-4B.
+
+ Tables and report complete scores and paired reasoning effects for Qwen3-VL-8B.
+
+ Tables and report complete scores and paired reasoning effects for Gemma-4-E2B.
+
+ Tables and report complete scores and paired reasoning effects for Gemma-4-E4B.
+
+ Tables and report complete scores and paired reasoning effects for Gemma-4-31B.
+
+ Tables and summarize strict-parser invalid-answer and invalid-span rates across all visual input controls for Qwen3-VL and Gemma-4.
+
+## Shortcut Partitions and Output Validity
+
+Tables,, and provide paired 95% bootstrap confidence intervals for the shortcut (SC) and remaining (Non-SC) deltas in Table, alongside output-validity rates in Tables,, and.
+Partition sizes remain fixed across all modes and frame rates, with malformed outputs retained in the denominator; elevated invalid-answer rates in Qwen3-VL-8B thinking runs account for much of its end-to-end accuracy drop under sparse inputs.
+
+ Tables and report paired shortcut-versus-remaining reasoning effects and invalid-answer rates on Video-MMMU.
+
+ Tables and report paired shortcut-versus-remaining reasoning effects and invalid-answer rates on LVBench.
+
+## Denser-Input Comparisons and Aggregate Contrasts
+
+Table extends the shortcut-versus-remaining comparison to 2 FPS (768-frame cap) on VideoMME and Video-MMMU, where shortcut gains exceed remaining-question gains in five of six matched settings.
+Finally, Table summarizes the per-benchmark and pooled question-weighted reasoning contrasts alongside their paired 95% bootstrap confidence intervals.
+
+## NeurIPS Paper Checklist
+
+- Claims *
+Question: Do the main claims made in the abstract and introduction accurately reflect the paper's contributions and scope?
+ - [] Answer:.
+ - [] Justification: The abstract and introduction state our shortcut taxonomy, the 1,500-question benchmark, and matched comparisons of frame sampling density and test-time reasoning across the evaluated models and benchmarks (Sections).
+
+ - [] Guidelines:
+ 
+ - The answer means that the abstract and introduction do not include the claims made in the paper.
+ - The abstract and/or introduction should clearly state the claims made, including the contributions made in the paper and important assumptions and limitations. A or answer to this question will not be perceived well by the reviewers. 
+ - The claims made should match theoretical and experimental results, and reflect how much the results can be expected to generalize to other settings. 
+ - It is fine to include aspirational goals as motivation as long as it is clear that these goals are not attained by the paper. 
+
+ - Limitations *
+Question: Does the paper discuss the limitations of the work performed by the authors?
+ - [] Answer:.
+ - [] Justification: Section and Appendix discuss the scope of fixed-grid frame sampling, configured thinking toggles, response-level shortcut classification, and sampled human validation, alongside additional protocol details in Appendices and.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper has no limitation while the answer means that the paper has limitations, but those are not discussed in the paper. 
+ - The authors are encouraged to create a separate ``Limitations'' section in their paper.
+ - The paper should point out any strong assumptions and how robust the results are to violations of these assumptions (e.g., independence assumptions, noiseless settings, model well-specification, asymptotic approximations only holding locally). The authors should reflect on how these assumptions might be violated in practice and what the implications would be.
+ - The authors should reflect on the scope of the claims made, e.g., if the approach was only tested on a few datasets or with a few runs. In general, empirical results often depend on implicit assumptions, which should be articulated.
+ - The authors should reflect on the factors that influence the performance of the approach. For example, a facial recognition algorithm may perform poorly when image resolution is low or images are taken in low lighting. Or a speech-to-text system might not be used reliably to provide closed captions for online lectures because it fails to handle technical jargon.
+ - The authors should discuss the computational efficiency of the proposed algorithms and how they scale with dataset size.
+ - If applicable, the authors should discuss possible limitations of their approach to address problems of privacy and fairness.
+ - While the authors might fear that complete honesty about limitations might be used by reviewers as grounds for rejection, a worse outcome might be that reviewers discover limitations that aren't acknowledged in the paper. The authors should use their best judgment and recognize that individual actions in favor of transparency play an important role in developing norms that preserve the integrity of the community. Reviewers will be specifically instructed to not penalize honesty concerning limitations.
+
+ - Theory assumptions and proofs *
+Question: For each theoretical result, does the paper provide the full set of assumptions and a complete (and correct) proof?
+ - [] Answer:.
+ - [] Justification: This study is empirical and does not introduce formal theorems or proofs.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not include theoretical results. 
+ - All the theorems, formulas, and proofs in the paper should be numbered and cross-referenced.
+ - All assumptions should be clearly stated or referenced in the statement of any theorems.
+ - The proofs can either appear in the main paper or the supplemental material, but if they appear in the supplemental material, the authors are encouraged to provide a short proof sketch to provide intuition. 
+ - Inversely, any informal proof provided in the core of the paper should be complemented by formal proofs provided in appendix or supplemental material.
+ - Theorems and Lemmas that the proof relies upon should be properly referenced. 
+
+ - Experimental result reproducibility *
+Question: Does the paper fully disclose all the information needed to reproduce the main experimental results of the paper to the extent that it affects the main claims and/or conclusions of the paper (regardless of whether the code and data are provided or not)?
+ - [] Answer:.
+ - [] Justification: Appendices,, and specify all model checkpoints, visual controls, decoding parameters, answer and interval parsers, benchmark denominators, and paired bootstrap procedures, and Appendix describes the evaluation artifacts.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not include experiments.
+ - If the paper includes experiments, a answer to this question will not be perceived well by the reviewers: Making the paper reproducible is important, regardless of whether the code and data are provided or not.
+ - If the contribution is a dataset and or model, the authors should describe the steps taken to make their results reproducible or verifiable. 
+ - Depending on the contribution, reproducibility can be accomplished in various ways. For example, if the contribution is a novel architecture, describing the architecture fully might suffice, or if the contribution is a specific model and empirical evaluation, it may be necessary to either make it possible for others to replicate the model with the same dataset, or provide access to the model. In general. releasing code and data is often one good way to accomplish this, but reproducibility can also be provided via detailed instructions for how to replicate the results, access to a hosted model (e.g., in the case of a large language model), releasing of a model checkpoint, or other means that are appropriate to the research performed.
+ - While NeurIPS does not require releasing code, the conference does require all submissions to provide some reasonable avenue for reproducibility, which may depend on the nature of the contribution. For example
+ 
+ - If the contribution is primarily a new algorithm, the paper should make it clear how to reproduce that algorithm.
+ - If the contribution is primarily a new model architecture, the paper should describe the architecture clearly and fully.
+ - If the contribution is a new model (e.g., a large language model), then there should either be a way to access this model for reproducing the results or a way to reproduce the model (e.g., with an open-source dataset or instructions for how to construct the dataset).
+ - We recognize that reproducibility may be tricky in some cases, in which case authors are welcome to describe the particular way they provide for reproducibility. In the case of closed-source models, it may be that access to the model is limited in some way (e.g., to registered users), but it should be possible for other researchers to have some path to reproducing or verifying the results.
+
+ - Open access to data and code *
+Question: Does the paper provide open access to the data and code, with sufficient instructions to faithfully reproduce the main experimental results, as described in supplemental material?
+ - [] Answer:.
+ - [] Justification: Benchmark questions, shortcut annotations, and evaluation scripts are prepared as described in Appendix and will be released publicly upon publication; source videos remain distributed through TVGBench under their original terms.
+
+ - [] Guidelines:
+ 
+ - The answer means that paper does not include experiments requiring code.
+ - Please see the NeurIPS code and data submission guidelines (https://neurips.cc/public/guides/CodeSubmissionPolicy) for more details.
+ - While we encourage the release of code and data, we understand that this might not be possible, so is an acceptable answer. Papers cannot be rejected simply for not including code, unless this is central to the contribution (e.g., for a new open-source benchmark).
+ - The instructions should contain the exact command and environment needed to run to reproduce the results. See the NeurIPS code and data submission guidelines (https://neurips.cc/public/guides/CodeSubmissionPolicy) for more details.
+ - The authors should provide instructions on data access and preparation, including how to access the raw data, preprocessed data, intermediate data, and generated data, etc.
+ - The authors should provide scripts to reproduce all experimental results for the new proposed method and baselines. If only a subset of experiments are reproducible, they should state which ones are omitted from the script and why.
+ - At submission time, to preserve anonymity, the authors should release anonymized versions (if applicable).
+ - Providing as much information as possible in supplemental material (appended to the paper) is recommended, but including URLs to data and code is permitted.
+
+ - Experimental setting/details *
+Question: Does the paper specify all the training and test details (e.g., data splits, hyperparameters, how they were chosen, type of optimizer) necessary to understand the results?
+ - [] Answer:.
+ - [] Justification: Appendix specifies all model checkpoints, frame-sampling controls, decoding hyperparameters, answer extraction rules, and temporal grounding metrics; no model training is performed.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not include experiments.
+ - The experimental setting should be presented in the core of the paper to a level of detail that is necessary to appreciate the results and make sense of them.
+ - The full details can be provided either with the code, in appendix, or as supplemental material.
+
+ - Experiment statistical significance *
+Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
+ - [] Answer:.
+ - [] Justification: Appendix defines our 10,000-resample paired question-level bootstrap procedure, and Section and Appendix report 95% confidence intervals across per-model reasoning deltas and aggregate shortcut interactions.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not include experiments.
+ - The authors should answer if the results are accompanied by error bars, confidence intervals, or statistical significance tests, at least for the experiments that support the main claims of the paper.
+ - The factors of variability that the error bars are capturing should be clearly stated (for example, train/test split, initialization, random drawing of some parameter, or overall run with given experimental conditions).
+ - The method for calculating the error bars should be explained (closed form formula, call to a library function, bootstrap, etc.)
+ - The assumptions made should be given (e.g., Normally distributed errors).
+ - It should be clear whether the error bar is the standard deviation or the standard error of the mean.
+ - It is OK to report 1-sigma error bars, but one should state it. The authors should preferably report a 2-sigma error bar than state that they have a 96% CI, if the hypothesis of Normality of errors is not verified.
+ - For asymmetric distributions, the authors should be careful not to show in tables or figures symmetric error bars that would yield results that are out of range (e.g., negative error rates).
+ - If error bars are reported in tables or plots, the authors should explain in the text how they were calculated and reference the corresponding figures or tables in the text.
+
+ - Experiments compute resources *
+Question: For each experiment, does the paper provide sufficient information on the computer resources (type of compute workers, memory, time of execution) needed to reproduce the experiments?
+ - [] Answer:.
+ - [] Justification: Appendices and report visual-token budgets, generated output lengths, and per-question inference latency profiles, while aggregate cluster-wide GPU-hour totals across all evaluation runs were not separately logged.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not include experiments.
+ - The paper should indicate the type of compute workers CPU or GPU, internal cluster, or cloud provider, including relevant memory and storage.
+ - The paper should provide the amount of compute required for each of the individual experimental runs as well as estimate the total compute. 
+ - The paper should disclose whether the full research project required more compute than the experiments reported in the paper (e.g., preliminary or failed experiments that didn't make it into the paper). 
+
+ - Code of ethics *
+Question: Does the research conducted in the paper conform, in every respect, with the NeurIPS Code of Ethics https://neurips.cc/public/EthicsGuidelines?
+ - [] Answer:.
+ - [] Justification: This research evaluates publicly available video benchmarks and open-weight models in accordance with the NeurIPS Code of Ethics, and Appendix discusses broader societal considerations and source-video distribution terms.
+
+ - [] Guidelines:
+ 
+ - The answer means that the authors have not reviewed the NeurIPS Code of Ethics.
+ - If the authors answer, they should explain the special circumstances that require a deviation from the Code of Ethics.
+ - The authors should make sure to preserve anonymity (e.g., if there is a special consideration due to laws or regulations in their jurisdiction).
+
+ - Broader impacts *
+Question: Does the paper discuss both potential positive societal impacts and negative societal impacts of the work performed?
+ - [] Answer:.
+ - [] Justification: Appendix discusses both positive impacts of verifiable, evidence-grounded video evaluation and potential risks including benchmark over-reliance and dual-use surveillance applications.
+
+ - [] Guidelines:
+ 
+ - The answer means that there is no societal impact of the work performed.
+ - If the authors answer or, they should explain why their work has no societal impact or why the paper does not address societal impact.
+ - Examples of negative societal impacts include potential malicious or unintended uses (e.g., disinformation, generating fake profiles, surveillance), fairness considerations (e.g., deployment of technologies that could make decisions that unfairly impact specific groups), privacy considerations, and security considerations.
+ - The conference expects that many papers will be foundational research and not tied to particular applications, let alone deployments. However, if there is a direct path to any negative applications, the authors should point it out. For example, it is legitimate to point out that an improvement in the quality of generative models could be used to generate Deepfakes for disinformation. On the other hand, it is not needed to point out that a generic algorithm for optimizing neural networks could enable people to train models that generate Deepfakes faster.
+ - The authors should consider possible harms that could arise when the technology is being used as intended and functioning correctly, harms that could arise when the technology is being used as intended but gives incorrect results, and harms following from (intentional or unintentional) misuse of the technology.
+ - If there are negative societal impacts, the authors could also discuss possible mitigation strategies (e.g., gated release of models, providing defenses in addition to attacks, mechanisms for monitoring misuse, mechanisms to monitor how a system learns from feedback over time, improving the efficiency and accessibility of ML).
+
+ - Safeguards *
+Question: Does the paper describe safeguards that have been put in place for responsible release of data or models that have a high risk for misuse (e.g., pre-trained language models, image generators, or scraped datasets)?
+ - [] Answer:.
+ - [] Justification: This work introduces evaluation questions, annotations, and scoring scripts on existing public benchmarks rather than releasing pretrained generative models or newly scraped media datasets.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper poses no such risks.
+ - Released models that have a high risk for misuse or dual-use should be released with necessary safeguards to allow for controlled use of the model, for example by requiring that users adhere to usage guidelines or restrictions to access the model or implementing safety filters. 
+ - Datasets that have been scraped from the Internet could pose safety risks. The authors should describe how they avoided releasing unsafe images.
+ - We recognize that providing effective safeguards is challenging, and many papers do not require this, but we encourage authors to take this into account and make a best faith effort.
+
+ - Licenses for existing assets *
+Question: Are the creators or original owners of assets (e.g., code, data, models), used in the paper, properly credited and are the license and terms of use explicitly mentioned and properly respected?
+ - [] Answer:.
+ - [] Justification: All existing benchmarks (VideoMME, Video-MMMU, LVBench, TVGBench) and evaluated model families are cited and used under their public research terms without redistributing third-party videos or weights, though individual per-asset license strings are not enumerated in the text.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not use existing assets.
+ - The authors should cite the original paper that produced the code package or dataset.
+ - The authors should state which version of the asset is used and, if possible, include a URL.
+ - The name of the license (e.g., CC-BY 4.0) should be included for each asset.
+ - For scraped data from a particular source (e.g., website), the copyright and terms of service of that source should be provided.
+ - If assets are released, the license, copyright information, and terms of use in the package should be provided. For popular datasets, paperswithcode.com/datasets has curated licenses for some datasets. Their licensing guide can help determine the license of a dataset.
+ - For existing datasets that are re-packaged, both the original license and the license of the derived asset (if it has changed) should be provided.
+ - If this information is not available online, the authors are encouraged to reach out to the asset's creators.
+
+ - New assets *
+Question: Are new assets introduced in the paper well documented and is the documentation provided alongside the assets?
+ - [] Answer:.
+ - [] Justification: Appendices,, and document construction, shortcut annotations, and validation, and full asset documentation will accompany the public repository release.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not release new assets.
+ - Researchers should communicate the details of the dataset code model as part of their submissions via structured templates. This includes details about training, license, limitations, etc. 
+ - The paper should discuss whether and how consent was obtained from people whose asset is used.
+ - At submission time, remember to anonymize your assets (if applicable). You can either create an anonymized URL or include an anonymized zip file.
+
+ - Crowdsourcing and research with human subjects *
+Question: For crowdsourcing experiments and research with human subjects, does the paper include the full text of instructions given to participants and screenshots, if applicable, as well as details about compensation (if any)?
+ - [] Answer:.
+ - [] Justification: Appendices and describe the evaluation criteria and sample sizes for our single-annotator quality checks on 200 shortcut labels and 150 benchmark items; standalone participant instructions and compensation records are not separately included.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not involve crowdsourcing nor research with human subjects.
+ - Including this information in the supplemental material is fine, but if the main contribution of the paper involves human subjects, then as much detail as possible should be included in the main paper. 
+ - According to the NeurIPS Code of Ethics, workers involved in data collection, curation, or other labor should be paid at least the minimum wage in the country of the data collector. 
+
+ - Institutional review board (IRB) approvals or equivalent for research with human subjects *
+Question: Does the paper describe potential risks incurred by study participants, whether such risks were disclosed to the subjects, and whether Institutional Review Board (IRB) approvals (or an equivalent approval/review based on the requirements of your country or institution) were obtained?
+ - [] Answer:.
+ - [] Justification: Appendices and report single-annotator quality checks on public benchmark items; separate IRB review or exemption documentation is not recorded in the manuscript.
+
+ - [] Guidelines:
+ 
+ - The answer means that the paper does not involve crowdsourcing nor research with human subjects.
+ - Depending on the country in which research is conducted, IRB approval (or equivalent) may be required for any human subjects research. If you obtained IRB approval, you should clearly state this in the paper. 
+ - We recognize that the procedures for this may vary significantly between institutions and locations, and we expect authors to adhere to the NeurIPS Code of Ethics and the guidelines for their institution. 
+ - For initial submissions, do not include any information that would break anonymity (if applicable), such as the institution conducting the review.
+
+ - Declaration of LLM usage *
+Question: Does the paper describe the usage of LLMs if it is an important, original, or non-standard component of the core methods in this research? Note that if the LLM is used only for writing, editing, or formatting purposes and does not impact the core methodology, scientific rigor, or originality of the research, declaration is not required.
+ - [] Answer:.
+ - [] Justification: Sections and and Appendices and detail the use of VLMs and LLMs for video-conditioned question generation, behavioral shortcut filtering, and shortcut taxonomy classification.
+ - [] Guidelines:
+ 
+ - The answer means that the core method development in this research does not involve LLMs as any important, original, or non-standard components.
+ - Please refer to our LLM policy in the NeurIPS handbook for what should or should not be described.

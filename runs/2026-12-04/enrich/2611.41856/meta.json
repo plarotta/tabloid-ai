@@ -1,0 +1,108 @@
+{
+  "arxiv_id": "2611.41856",
+  "paper": {
+    "arxiv_id": "2611.41856",
+    "title": "Security Fix Dynamics: the Case of the Linux Kernel",
+    "abstract": "If AI destabilises cybersecurity, it is important to understand the dynamics of the processes by which vulnerabilities are detected and fixed. Using the history of the Linux kernel, this paper measures the size of fixes, the rate at which code of a given age is found to need fixing, and how that rate changed in 2026 as AI tools came into wide use. From 2018 to 2025 the process was stable. Fixes were small, and no larger for bugs that had taken years to find; the expected number of follow-up fixes rose with the size $s$ of a commit as $s^{\\gamma}$ with $\\gamma \\approx 0.7$; follow-ups accumulated in proportion to the logarithm of elapsed time; and the rate at which code of each age attracted fixes was nearly constant. From about the start of 2026 that rate rose for all code more than six months old, in earlier fixes and ordinary code alike, by a factor of about three within nine months after allowing for more complete recording. The rise was greatest for older code, and extended to the kernel's most scrutinised subsystems. A branching-process and queueing model shows that if this multiplier were sustained the five-year re-fix ratio would nearly double, to about 0.17, and remediation demand would be about two and a half times its historical level. The model also gives the conditions for the re-fix process to become self-perpetuating, and shows that demand becomes severe well before that point is reached.",
+    "authors": [
+      "Nicholas CL Beale"
+    ],
+    "categories": [
+      "stat.ML",
+      "cs.CR",
+      "cs.LG",
+      "cs.SE"
+    ],
+    "primary_category": "stat.ML",
+    "submitted": "2026-11-30T18:42:30Z",
+    "updated": "2026-11-30T18:42:30Z",
+    "comment": "This work specifically relates to the impact of AI on Cybersecurity, using statistical methods, though I expect it may be cross-posted. 21pp 8 Figures",
+    "pdf_url": "https://arxiv.org/pdf/2611.41856"
+  },
+  "source_quality": "pdf",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "p04_x36.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "p05_x39.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "p06_x49.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "p08_x54.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "p08_x55.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 6,
+      "file": "figures/fig06.png",
+      "original_ref": "p10_x60.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 7,
+      "file": "figures/fig07.png",
+      "original_ref": "p11_x63.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 8,
+      "file": "figures/fig08.png",
+      "original_ref": "p12_x66.png",
+      "caption": "",
+      "label": "",
+      "converted": true,
+      "source_format": "png"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": [
+    "No LaTeX source; figures extracted from PDF without captions"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-04T18:39:43.153499Z",
+  "finalists": [
+    {
+      "arxiv_id": "2612.02380",
+      "rank": 1,
+      "justification": "This paper makes a crisp, verifiable claim: when frontier models all agree against a benchmark answer key, the key is wrong\u2014not the models. It extends this finding to show that shared errors among reward models trace back to shared teachers, and that grader bias inflates leaderboard results, with a simple fix (recusal) raising rank correlation from 0.19 to 0.69. The figures directly illustrate each mechanism, and the result matters to anyone who uses benchmarks or reward models to compare AI systems.",
+      "subfield": "LLM evaluation"
+    },
+    {
+      "arxiv_id": "2612.00750",
+      "rank": 2,
+      "justification": "Group Evolution is a multi-agent peer-review system that resolves a genuine open problem in learning theory\u2014an adversarial bandits memory bound from SODA 2026\u2014verified by the Lean kernel, in a single 15.6-hour run where no baseline including GPT-6 Astra succeeded. The timeline figure showing 261 merged results converging to the proof is visually compelling, and the claim is checkable: a Lean-verified regret bound either exists or it doesn't.",
+      "subfield": "multi-agent AI / scientific discovery"
+    },
+    {
+      "arxiv_id": "2612.02332",
+      "rank": 3,
+      "justification": "Lumine 2 is the first open agent to complete full AAA game storylines\u2014Cyberpunk 2077 in 23.7 hours, Spider-Man 2 in ~23 hours\u2014running in real time on a single consumer GPU, and it generalises to unseen titles. With 12 figures spanning game coverage, architecture, memory management, and latency breakdowns, the paper has strong visual assets, and the claim that low-level control is no longer the bottleneck (memory and in-context learning are) is a concrete, actionable finding for the research community.",
+      "subfield": "game-playing agents"
+    }
+  ],
+  "substitutes": [
+    {
+      "arxiv_id": "2612.04859",
+      "rank": 4,
+      "justification": "This paper shows that 33\u201341% of questions on popular video benchmarks can be answered correctly without watching the video, and that inference-time reasoning gains concentrate almost entirely on those shortcut questions. The paired contrast (+6.83 points on shortcuts vs. \u22122.84 on the rest) is a crisp, quantified finding, and the new TGVMME benchmark requiring temporal localization provides a concrete remedy.",
+      "subfield": "video understanding / benchmarks"
+    },
+    {
+      "arxiv_id": "2612.01644",
+      "rank": 5,
+      "justification": "This paper identifies a concrete security failure in deployed face-recognition pipelines: reference-guided restoration transfers a gallery candidate's identity onto an unrelated stranger, inflating false-alarm rates 6\u201314\u00d7 above the system's 1% operating point with no gain in true detections. The manufactured-match figure makes the hazard immediately visible, and the practitioner recommendation is unambiguous.",
+      "subfield": "computer vision / security"
+    },
+    {
+      "arxiv_id": "2612.01670",
+      "rank": 6,
+      "justification": "By building models whose internal state is known by construction\u2014avoidance trained in, then hidden\u2014this paper shows that self-report, activation probes, and trade-off tests all fail to distinguish a model that genuinely avoids a tile from one that merely says it does, or from a control trained on random rewards. The result directly challenges the validity of current model-state instruments used in AI safety and welfare research.",
+      "subfield": "AI safety / interpretability"
+    }
+  ]
+}

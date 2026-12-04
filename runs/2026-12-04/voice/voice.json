@@ -1,0 +1,229 @@
+{
+  "generated_at": "2026-12-04T18:44:32.886638Z",
+  "provider": "elevenlabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "ErXwobaYiN019PkySvjV",
+  "segments": [
+    {
+      "arxiv_id": "2612.02380",
+      "scenes": [
+        {
+          "scene_id": "s1",
+          "audio_file": "2612.02380/s1.mp3",
+          "duration_seconds": 9.665306,
+          "characters": 98,
+          "est_seconds": 8.307692307692308
+        },
+        {
+          "scene_id": "s2",
+          "audio_file": "2612.02380/s2.mp3",
+          "duration_seconds": 6.661224,
+          "characters": 65,
+          "est_seconds": 3.6923076923076925
+        },
+        {
+          "scene_id": "s3",
+          "audio_file": "2612.02380/s3.mp3",
+          "duration_seconds": 4.884898,
+          "characters": 66,
+          "est_seconds": 5.0769230769230775
+        },
+        {
+          "scene_id": "s4",
+          "audio_file": "2612.02380/s4.mp3",
+          "duration_seconds": 10.004898,
+          "characters": 125,
+          "est_seconds": 8.76923076923077
+        },
+        {
+          "scene_id": "s5",
+          "audio_file": "2612.02380/s5.mp3",
+          "duration_seconds": 5.407347,
+          "characters": 73,
+          "est_seconds": 5.0769230769230775
+        },
+        {
+          "scene_id": "s6",
+          "audio_file": "2612.02380/s6.mp3",
+          "duration_seconds": 11.572245,
+          "characters": 154,
+          "est_seconds": 11.538461538461538
+        },
+        {
+          "scene_id": "s7",
+          "audio_file": "2612.02380/s7.mp3",
+          "duration_seconds": 7.523265,
+          "characters": 103,
+          "est_seconds": 8.76923076923077
+        },
+        {
+          "scene_id": "s8",
+          "audio_file": "2612.02380/s8.mp3",
+          "duration_seconds": 8.829388,
+          "characters": 106,
+          "est_seconds": 7.384615384615385
+        },
+        {
+          "scene_id": "s9",
+          "audio_file": "2612.02380/s9.mp3",
+          "duration_seconds": 9.874286,
+          "characters": 133,
+          "est_seconds": 11.076923076923077
+        },
+        {
+          "scene_id": "s10",
+          "audio_file": "2612.02380/s10.mp3",
+          "duration_seconds": 9.404082,
+          "characters": 124,
+          "est_seconds": 9.692307692307693
+        },
+        {
+          "scene_id": "s11",
+          "audio_file": "2612.02380/s11.mp3",
+          "duration_seconds": 9.639184,
+          "characters": 143,
+          "est_seconds": 12.0
+        }
+      ]
+    },
+    {
+      "arxiv_id": "2612.00750",
+      "scenes": [
+        {
+          "scene_id": "s1",
+          "audio_file": "2612.00750/s1.mp3",
+          "duration_seconds": 11.389388,
+          "characters": 143,
+          "est_seconds": 11.538461538461538
+        },
+        {
+          "scene_id": "s2",
+          "audio_file": "2612.00750/s2.mp3",
+          "duration_seconds": 8.96,
+          "characters": 137,
+          "est_seconds": 8.307692307692308
+        },
+        {
+          "scene_id": "s3",
+          "audio_file": "2612.00750/s3.mp3",
+          "duration_seconds": 10.03102,
+          "characters": 122,
+          "est_seconds": 9.230769230769232
+        },
+        {
+          "scene_id": "s4",
+          "audio_file": "2612.00750/s4.mp3",
+          "duration_seconds": 10.292245,
+          "characters": 148,
+          "est_seconds": 10.615384615384617
+        },
+        {
+          "scene_id": "s5",
+          "audio_file": "2612.00750/s5.mp3",
+          "duration_seconds": 12.617143,
+          "characters": 181,
+          "est_seconds": 13.384615384615385
+        },
+        {
+          "scene_id": "s6",
+          "audio_file": "2612.00750/s6.mp3",
+          "duration_seconds": 12.486531,
+          "characters": 192,
+          "est_seconds": 13.846153846153847
+        },
+        {
+          "scene_id": "s7",
+          "audio_file": "2612.00750/s7.mp3",
+          "duration_seconds": 12.538776,
+          "characters": 179,
+          "est_seconds": 12.0
+        },
+        {
+          "scene_id": "s8",
+          "audio_file": "2612.00750/s8.mp3",
+          "duration_seconds": 7.105306,
+          "characters": 106,
+          "est_seconds": 9.692307692307693
+        },
+        {
+          "scene_id": "s9",
+          "audio_file": "2612.00750/s9.mp3",
+          "duration_seconds": 8.96,
+          "characters": 130,
+          "est_seconds": 9.692307692307693
+        }
+      ]
+    },
+    {
+      "arxiv_id": "2612.02332",
+      "scenes": [
+        {
+          "scene_id": "s1",
+          "audio_file": "2612.02332/s1.mp3",
+          "duration_seconds": 12.173061,
+          "characters": 113,
+          "est_seconds": 10.153846153846155
+        },
+        {
+          "scene_id": "s2",
+          "audio_file": "2612.02332/s2.mp3",
+          "duration_seconds": 8.045714,
+          "characters": 104,
+          "est_seconds": 7.384615384615385
+        },
+        {
+          "scene_id": "s3",
+          "audio_file": "2612.02332/s3.mp3",
+          "duration_seconds": 11.206531,
+          "characters": 145,
+          "est_seconds": 9.692307692307693
+        },
+        {
+          "scene_id": "s4",
+          "audio_file": "2612.02332/s4.mp3",
+          "duration_seconds": 14.550204,
+          "characters": 175,
+          "est_seconds": 12.0
+        },
+        {
+          "scene_id": "s5",
+          "audio_file": "2612.02332/s5.mp3",
+          "duration_seconds": 9.404082,
+          "characters": 111,
+          "est_seconds": 8.307692307692308
+        },
+        {
+          "scene_id": "s6",
+          "audio_file": "2612.02332/s6.mp3",
+          "duration_seconds": 12.486531,
+          "characters": 152,
+          "est_seconds": 12.923076923076923
+        },
+        {
+          "scene_id": "s7",
+          "audio_file": "2612.02332/s7.mp3",
+          "duration_seconds": 10.24,
+          "characters": 101,
+          "est_seconds": 8.76923076923077
+        },
+        {
+          "scene_id": "s8",
+          "audio_file": "2612.02332/s8.mp3",
+          "duration_seconds": 12.512653,
+          "characters": 172,
+          "est_seconds": 10.615384615384617
+        },
+        {
+          "scene_id": "s9",
+          "audio_file": "2612.02332/s9.mp3",
+          "duration_seconds": 15.725714,
+          "characters": 205,
+          "est_seconds": 14.307692307692308
+        }
+      ]
+    }
+  ],
+  "cold_open": null,
+  "transitions": [],
+  "outro": null
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.jpg",
+    "original_ref": "figures/fig1.jpg",
+    "caption": "Figure 1. Pooling saturates below the next resolution step. Rank-1 against frames pooled for each probe resolution; dashed lines mark a single frame at the next-higher resolution, which pooling the level below never reaches",
+    "label": "",
+    "converted": true,
+    "source_format": "jpg"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.jpg",
+    "original_ref": "figures/fig2.jpg",
+    "caption": "Figure 2. The manufactured-match hazard. Each row is one non-enrolled stranger at 8 px: the real low-resolution face, a blind restoration, and the same probe restored toward two different gallery candidates. The restorer returns a sharp, confident face whose identity follows the guide, so a stranger is turned into a match for whichever candidate guides it",
+    "label": "",
+    "converted": true,
+    "source_format": "jpg"
+  }
+]

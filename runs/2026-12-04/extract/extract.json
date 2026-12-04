@@ -1,0 +1,145 @@
+{
+  "generated_at": "2026-12-04T18:41:35.245630Z",
+  "digests": [
+    {
+      "arxiv_id": "2612.02380",
+      "one_sentence_claim": "Shared errors among AI models are largely artifacts of flawed answer keys, shared teacher labels, and biased graders\u2014not intrinsic model similarity\u2014and this problem worsens as models improve.",
+      "problem_context": "When multiple AI models fail on the same questions, this is typically interpreted as a fact about the models themselves. However, three external parties\u2014answer keys, training label providers (teachers), and evaluators (graders)\u2014could each independently cause models to share errors. Prior work documented correlated model errors but did not systematically isolate which party was responsible.",
+      "method_summary": "The authors intervene on each of the three parties separately while holding the others fixed. For keys: they compare error correlations of 91 models on MMLU using the original key versus an expert-corrected key (MMLU-Redux), and verify disputed answers against published sources. For teachers: they train 144 reward models (1B\u20138B parameters) on labels from 12 LLM judges, matched placebos (same accuracy and length preference, random otherwise), and human votes, then measure how much each student's errors resemble its teacher's versus a placebo or a similarly accurate judge. For graders: they have all 13 label sources (12 judges + human vote) rank all 13 groups of students, then introduce 'blind recusal'\u2014an algorithm that grades each model only with judges unrelated to it, finding those judges from the judges' own agreement without using human labels.",
+      "headline_results": [
+        {
+          "statement": "When all 12 frontier models agree against an MMLU answer key, the key is wrong on every question that experts or published sources can settle (63 out of 63 settleable questions).",
+          "source": "Section 'When strong models agree against the key'",
+          "numbers": "63 of 63"
+        },
+        {
+          "statement": "Every LLM judge passes its errors to its students beyond what a placebo with the same accuracy and length preference does, in 30 of 30 cases across bases, and beyond the most similar real judge in 28 of 30 cases.",
+          "source": "Abstract and Section 'A student repeats its teacher's errors'",
+          "numbers": "30 of 30 cases vs placebo; 28 of 30 cases vs most similar real judge"
+        }
+      ],
+      "key_figures": [
+        {
+          "file": "figures/fig01.png",
+          "caption": "Three parties to a shared error. (a) Error correlation of model pairs on MMLU by original vs. corrected key. (b) A student's error correlation with its own teacher vs. a placebo teacher. (c) Rank correlation of student group orderings with human votes, under one judge, all judges, or recusal.",
+          "why_show": "This single figure summarizes all three main findings: correcting keys eliminates frontier models' extra error correlation, every judge passes errors to students beyond a placebo, and recusal dramatically improves alignment with human rankings."
+        },
+        {
+          "file": "figures/fig04.png",
+          "caption": "The better the models, the more of what they share is made by us. (a) Share of error covariance removed by correcting expert keys, by model accuracy group. (b,c) Teacher credit and student error sharing grow with student size for the six judges with students on all four bases.",
+          "why_show": "Illustrates the central theoretical claim: as models improve, flawed keys and teacher tilts account for an increasing fraction of shared errors, making the problem worse over time rather than self-correcting."
+        },
+        {
+          "file": "figures/fig03.png",
+          "caption": "Teachers and graders. (a) Each judge's error correlation with its own student vs. placebo student across three base models. (b) Error correlation by kinship distance between judge and student's teacher. (c) Whoever grades wins: each grader ranks its own students highest.",
+          "why_show": "Shows the teacher inheritance effect judge-by-judge and the grader bias simultaneously, making concrete that both effects are systematic across all 12 judges and all 13 graders."
+        }
+      ],
+      "honest_caveats": [
+        "The comparison between frontier and earlier models on MMLU mixes zero-shot (frontier) and five-shot (HELM earlier models) prompting, so some of the difference in error correlation could reflect prompting format rather than model capability alone.",
+        "The reward model students are small (1B\u20138B parameters) trained on a single preference task; the paper notes that much stronger students may inherit teacher errors less, citing prior work, though the authors' own students are at or below teacher scale.",
+        "Blind recusal requires at least two groups of judges whose labels differ; when groups agree (as on Arena-Hard public verdicts), recusal reduces to averaging all judges and offers no advantage over the mean, and still falls below the best single judge chosen with labels."
+      ],
+      "why_it_matters": "AI benchmarks and model leaderboards are used to make high-stakes decisions about which models to deploy or fund; this paper shows that a substantial fraction of what those leaderboards measure reflects properties of the evaluation infrastructure\u2014answer keys, training data providers, and graders\u2014rather than the models themselves, and that this distortion grows as models get better."
+    },
+    {
+      "arxiv_id": "2612.00750",
+      "one_sentence_claim": "A multi-agent system called Group Evolution, where agents propose results and peer-review each other's work with machine-checked evidence, resolves an open problem in adversarial bandits theory by proving an optimal \u00d5(\u221a(nT)) regret bound with polylogarithmic memory in Lean, verified by the Lean kernel.",
+      "problem_context": "Evolutionary search with LLMs is limited to problems where candidates can be automatically scored, but frontier research problems often have no such scoring function. When agents share intermediate results without verification, errors propagate and compound as later work builds on false premises. Prior multi-agent systems either used automated scores, a privileged judge, or left shared results unchecked for correctness.",
+      "method_summary": "Group Evolution runs ten agents simultaneously, each maintaining private memory and contributing to a shared library of accepted results. Every proposed result must pass a machine check (e.g., the Lean kernel for mathematics) and then three independent blind peer reviewers who separately assess what the formal code establishes and whether the prose claim matches it. A reviewer can block acceptance with checkable counter-evidence (e.g., a Lean proof of the negation), and the author must respond to each issue by fixing, disputing, or conceding it before a final vote. Only results that pass all three reviewers are merged into the shared library that all agents build on. The system is parameterized by three task-specific slots\u2014result format, machine check, and evidence type\u2014leaving the agent rules and library structure unchanged across tasks.",
+      "headline_results": [
+        {
+          "statement": "Group Evolution resolved an open problem from SODA 2026 by proving an \u00d5(\u221a(nT)) expected regret bound for adversarial bandits with polylogarithmic memory in a single 15.6-hour run, verified by the Lean kernel; no baseline reached this bound within 24 hours.",
+          "source": "Abstract and Section on Frontier Math Problems",
+          "numbers": "15.6-hour run; no baseline matched within 24 hours; bound is O(\u221a(nT)) with polylog memory"
+        },
+        {
+          "statement": "Group Evolution achieved an Index of 74.4 on TCSExam-Lite, higher than every other agent evaluated on the benchmark.",
+          "source": "Section: Theoretical computer science: TCSExam-Lite",
+          "numbers": "Index 74.4 vs best baseline scores of 63.0 (solver engineering) and 100.4 (constructions)"
+        },
+        {
+          "statement": "Group Evolution found a transaction scheduling program with total makespan of 210, below the best published result of 212 by CORAL.",
+          "source": "Section: Systems optimization: transaction scheduling",
+          "numbers": "makespan 210 vs published best 212; run took 1.9 hours, cost $54.75"
+        },
+        {
+          "statement": "Across 22 runs, 87% of merged pull requests were revised after peer review, and the machine confirmed two-thirds of the objections it could check (164 of 241).",
+          "source": "Section: Discussion and Appendix: Agent Behavior Analysis",
+          "numbers": "87% of 1,479 merged PRs revised; 164 of 241 machine-checkable objections confirmed"
+        }
+      ],
+      "key_figures": [
+        {
+          "file": "figures/fig01.png",
+          "caption": "Single-agent evolution and Group Evolution. (a) In evolve loop, an agent proposes a candidate, an external evaluator scores it, and the better one carries over to the next round. (b) In Group Evolution, the group itself is the evaluator. An agent proposes a result; the result passes a kernel-checked gate and is reviewed by peers, and it is merged into the shared library only if accepted; every agent learns from and builds on the library",
+          "why_show": "Illustrates the core architectural difference between standard evolutionary search (which requires a scoring function) and Group Evolution (where peer agents with machine-checked evidence replace the scorer), making the key design motivation immediately clear."
+        },
+        {
+          "file": "figures/fig03.png",
+          "caption": "How ten agents in Group Evolution reached the final proof over hours of running time. Top: the exponent of T in the best regret upper bound proven so far. Bottom: each of the 261 merged results is a dot in its author's lane, placed at the time it was merged.",
+          "why_show": "Shows the actual trajectory of the open problem being solved\u2014how the best proven regret bound improved from T^(2/3) to T^(1/2) over 15.6 hours\u2014and reveals the collaborative structure, including which results the final proof depends on and the longest chain of reasoning."
+        }
+      ],
+      "honest_caveats": [
+        "Each experimental setting (including the open problem run and all baselines) was run only once, so the paper does not report variance or success rate across multiple runs; the authors explicitly state this shows the system can produce such a result, not how often it does.",
+        "The proven constants in the regret bound are impractically large (coefficient 2\u00d710^95, memory 3\u00d710^47 bits), and the paper explicitly states no attempt was made to optimize them; the result is a theoretical resolution of the open problem, not a practical algorithm.",
+        "The system requires a machine-checkable result format and evidence type; tasks whose outputs can only be judged by taste or human expertise are outside its scope, and all tested tasks used Lean, benchmark verifiers, or a simulator."
+      ],
+      "why_it_matters": "This work demonstrates that a group of AI agents can advance the frontier of mathematical research\u2014resolving a six-year-old open problem\u2014without any human-provided score or judge, by having agents check each other's formal proofs. It suggests that peer review with machine-verifiable evidence could be a general mechanism for AI systems to make progress on problems where no automated evaluator exists."
+    },
+    {
+      "arxiv_id": "2612.02332",
+      "one_sentence_claim": "Lumine 2 is the first open generalist agent to complete full main storylines of modern AAA games autonomously, finishing Cyberpunk 2077 in 23.7 hours and Marvel's Spider-Man 2 in ~23 hours while running in real time on a single consumer GPU.",
+      "problem_context": "Prior game-playing agents either specialized in single titles, required pausing the game for inference, or could only sustain competent play for a few hours before losing coherence. No open-source agent had demonstrated the ability to complete an entire AAA game from start to finish while maintaining real-time control. A large capability gap also existed between closed proprietary systems and publicly available models.",
+      "method_summary": "Lumine 2 is built on Qwen3.5-9B, a hybrid backbone interleaving Gated DeltaNet linear-attention layers with full-attention layers, enabling a 128K-token context at modest cost. It maintains two memory timescales: a 24-second recent history of consecutive observations and a multi-minute episodic history of up to 15 reasoning episodes (observation + thought + action), where the model adaptively decides whether to reason before acting. To sustain this memory over arbitrarily long sessions, the authors introduce SASH (Sliding-And-Sawtooth Hybrid) inference: the recent history is periodically cleared in a sawtooth pattern while the episodic history slides, with recurrent states checkpointed and restored at each reasoning boundary to avoid recomputation. A custom single-session serving engine with speculative decoding, FP8 weights, FP8 KV cache, and fused kernels achieves sub-200 ms action turns at 123K context on a single RTX 5090 or H100 GPU. The model is trained in two stages: continual pretraining on 10,000+ hours of keyboard-mouse gameplay across 134 games, followed by reasoning training on 288 hours of manually annotated thought-action data from four focal games.",
+      "headline_results": [
+        {
+          "statement": "Lumine 2 completes the entire main storyline of Cyberpunk 2077 in 23.7 hours (faster than the average human completion time of ~27.3 hours) and completes Marvel's Spider-Man 2 in ~23 hours (~19.2 hours excluding a single stall).",
+          "source": "Section 5.1 and Section 5.2",
+          "numbers": "23.7 hours vs. ~27.3 hours human average for Cyberpunk 2077; ~23 hours (~19.2 hours excluding stall) vs. ~17.3 hours human average for Spider-Man 2"
+        },
+        {
+          "statement": "Multi-game generalist training outperforms single-game specialist training: the generalist wins 17/25 boss fights in Black Myth: Wukong at 12k steps, while a specialist trained only on that game's ~118 hours wins only 7/25 after three epochs.",
+          "source": "Table (Section 4.2, Benefits of Multi-Game Training)",
+          "numbers": "17/25 generalist vs. 7/25 specialist; Forza specialist achieves 2.4% route coverage vs. 23.3% generalist"
+        },
+        {
+          "statement": "The optimized serving engine achieves 156 ms per 20-token action turn at 123K context on RTX 5090 (4.79\u00d7 speedup over BF16 baseline) and 100 ms on a single H100 (5.55\u00d7 speedup), meeting the 200 ms real-time budget.",
+          "source": "Section 3.2 and Figure 6",
+          "numbers": "156 ms on RTX 5090 (4.79\u00d7), 100 ms on H100 (5.55\u00d7), 73 ms on two H100s (7.59\u00d7)"
+        },
+        {
+          "statement": "Lumine 2 completes the Cyberpunk 2077: Phantom Liberty expansion\u2014entirely unseen during training\u2014in 22.9 hours, compared to an average human completion time of ~13.3 hours.",
+          "source": "Section 5.3, Cyberpunk 2077: Phantom Liberty",
+          "numbers": "22.9 hours vs. ~13.3 hours human average"
+        }
+      ],
+      "key_figures": [
+        {
+          "file": "figures/fig02.png",
+          "caption": "Overview of the Lumine 2 model. Built on Qwen3.5-9B, Lumine 2 combines an episodic history of reasoning episodes spanning minutes with a recent history of consecutive observations to output textual keyboard and mouse actions.",
+          "why_show": "Shows the two-timescale memory architecture and adaptive thinking mechanism that are the core technical contributions, making the perceive-reason-act loop concrete for viewers."
+        },
+        {
+          "file": "figures/fig05.png",
+          "caption": "SASH context management in Lumine 2, illustrating the double-hung window metaphor with sliding episodic history (upper sash) and sawtooth-reset recent history (lower sash), with step-by-step context evolution.",
+          "why_show": "Visualizes how SASH maintains coherent long-horizon memory over arbitrarily long sessions without pausing the game\u2014the key mechanism enabling multi-hour playthroughs."
+        },
+        {
+          "file": "figures/fig11.png",
+          "caption": "Full playthrough timeline of Cyberpunk 2077. Lumine 2 completes 43 quests in 23.7 hours and reaches The Devil ending.",
+          "why_show": "Provides concrete evidence of the headline result\u2014a complete AAA game playthrough\u2014showing quest-by-quest progression, deaths, and questline structure over the full 23.7-hour run."
+        }
+      ],
+      "honest_caveats": [
+        "Long-horizon goal maintenance remains a key failure mode: the agent frequently abandons interrupted quests when new objectives appear and does not systematically track quest dependencies, causing inefficiency and missed story branches (e.g., missing The Sun ending in Cyberpunk 2077, spending 12 extra hours before completing the Phantom Liberty epilogue).",
+        "Reasoning training can actively hurt performance in unfamiliar rule regimes: in the fixed-position shooting task, the reasoning model generated plans to walk forward that were impossible to execute, causing it to suspect a game bug and attempt to exit rather than shoot, dropping kill rates below the base model.",
+        "Evaluations were conducted in a shared laboratory environment with resource contention and network fluctuations, and the authors note that performance under dedicated hardware would likely be modestly better; the long-horizon runs are single trajectories (not averaged over multiple runs), limiting statistical confidence."
+      ],
+      "why_it_matters": "Completing a full AAA game autonomously\u2014navigating menus, managing inventories, fighting bosses, and following multi-hour quest chains\u2014requires the same persistent, adaptive decision-making needed for real-world long-horizon tasks like software operation or robotic assistance. By open-sourcing the model weights, 8,788 hours of gameplay data, training recipe, and inference engine, this work provides a concrete, deployable foundation for studying multimodal agents that must act continuously in complex, unpausing environments."
+    }
+  ],
+  "failed": [],
+  "substituted": []
+}

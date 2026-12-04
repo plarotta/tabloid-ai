@@ -1,0 +1,82 @@
+{
+  "arxiv_id": "2612.01508",
+  "paper": {
+    "arxiv_id": "2612.01508",
+    "title": "SemanticStress: A Dose-Controlled Benchmark for Visual-Semantic Grounding",
+    "abstract": "Binary image--caption benchmarks reduce each item to one hard-negative decision. We introduce \\textbf{SemanticStress} to measure how model decisions change as semantic contradiction accumulates. Its 446 noise-reduced ladders each fix one image and six grounded atomic facts, then construct four captions that contradict exactly 0, 2, 4, or 6 facts while keeping that inventory fixed. Dose therefore specifies the controlled amount of semantic contradiction, not an equal-interval human-difficulty scale. The ladders span object identity, attribute binding, relations, and compositional binding, and were retained from 465 candidates through full-coverage joint consensus review by a five-person panel. We exhaustively evaluate 5,352 counterbalanced ordered caption comparisons per model, separately measuring adjacent-dose sensitivity, endpoint detection, reversal consistency, and strict-chain recovery. Across six generative vision--language models, endpoint accuracy substantially overstates graded sensitivity: the strongest model reaches 95.9\\% preserve--high accuracy, compared with 77.5\\% item-weighted and 76.6\\% factor-macro adjacent accuracy. Under separate label-preserving donor-image controls, Qwen's aligned-minus-control contrast grows from 20.2 points at dose gap 2 to 28.0 points at gap 6; CLIP and SigLIP2 show no supported advantage, while BLIP exhibits factor-specific gains under its score-based protocol. SemanticStress exposes graded semantic dose--response across models and factors beyond single positive--negative comparisons. Benchmark metadata, evaluation code, and a reproducibility manual are available on \\href{https://github.com/HaoranZhao2000/SemanticStress}{https://github.com/HaoranZhao2000/SemanticStress} without redistributing upstream image bytes.",
+    "authors": [
+      "Haoran Zhao",
+      "Biao Xiang",
+      "Sehyuk Park",
+      "Eduard Hovy",
+      "Caren Han"
+    ],
+    "categories": [
+      "cs.CV",
+      "cs.AI",
+      "cs.CL"
+    ],
+    "primary_category": "cs.CV",
+    "submitted": "2026-12-01T10:46:44Z",
+    "updated": "2026-12-01T10:46:44Z",
+    "comment": "Accepted to WACV 2027 (Evaluations & Datasets Track)",
+    "pdf_url": "https://arxiv.org/pdf/2612.01508"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "figures/production_v1_teaser.png",
+      "caption": "SemanticStress construction and evaluation. Six visually grounded atomic facts are held fixed within a ladder. Three disjoint swaps successively turn two additional facts from true to false, producing captions at doses 0, 2, 4, and 6; all six level pairs are evaluated in both A/B orders. Panel (c) illustrates the comparison between doses 0 and 4 with reversed caption positions. Across 446 ladders, this protocol yields 5,352 ordered comparisons per model",
+      "label": "fig:teaser",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "figures/production_v1_worked_example.png",
+      "caption": "Caption-format worked examples for all four semantic-stress factors. Each panel keeps one grounded image and six fact slots fixed across preserve, low, mid, and high captions. One disjoint fact pair is accumulated per step, making exactly 0, 2, 4, and 6 clauses false while preserving caption structure and fact count. Box colors identify grounded referents and the source of moved semantic values; function words and unchanged predicates remain neutral. Bold tokens with a light-gray background mark the accumulated swapped objects, attributes, or participants, and the inverted predicates in relation ladders. Colors therefore encode grounding identity rather than truth or difficulty",
+      "label": "fig:worked_example",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "figures/overlays/spatial-relation-train-2396716.png",
+      "caption": "A rejected cross-panel relation candidate. The source is a composite of separate patio photographs, yet the proposed preserve caption compares entities across panels---for example, the glass in box B with the table in box A. Their pixel ordering does not define a grounded spatial relation within one scene, so the panel rejected the entire ladder before evaluation",
+      "label": "fig:rejected",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "figures/production_v1_factor_heatmap.pdf",
+      "caption": "Factor-stratified adjacent counterbalanced accuracy. Columns contain attribute binding n=118, compositional n=82, object n=124, and relation n=122 ladders. The weakest factor depends on the model; cell-wise 95% bootstrap intervals are reported in the supplement. Cells report exact percentages",
+      "label": "fig:factor",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "figures/production_v1_dose_response.pdf",
+      "caption": "Dose separation across contradiction gaps. (a) Factor-macro accuracy as captions differ by 2, 4, or 6 contradicted atomic facts; five VLMs improve with gap, while SmolVLM2 remains near chance. (b) Qwen on aligned images and the label-preserving donor-image control defined in Sec.. All points are factor-macro averages, and error bars show 95% factor-stratified ladder-bootstrap intervals. Table reports the item-weighted endpoint, which differs slightly because factor sizes are unequal",
+      "label": "fig:dose",
+      "converted": true,
+      "source_format": "pdf"
+    }
+  ],
+  "signals": {
+    "github_url": "https://github.com/HaoranZhao2000/SemanticStress",
+    "project_page": null,
+    "huggingface": true,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

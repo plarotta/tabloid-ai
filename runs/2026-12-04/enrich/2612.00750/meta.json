@@ -1,0 +1,62 @@
+{
+  "arxiv_id": "2612.00750",
+  "paper": {
+    "arxiv_id": "2612.00750",
+    "title": "Agentic Group Evolution For Frontier Scientific Discovery",
+    "abstract": "We introduce Group Evolution, a multi-agent system for frontier scientific discovery via peer review: every agent proposes results and reviews its peers', and one proposed result must pass a machine check and three blind agent reviewers, who test what it claims against what it shows; an objection backed by checkable evidence blocks it, and accepted results enter a library that every agent builds on. With ten agents on a model available through a public API, Group Evolution ranks first on TCSExam-Lite, a benchmark of theoretical computer science research, and finds a transaction scheduling program whose makespan is below the best published result. Beyond benchmarks, Group Evolution designed an algorithm for adversarial bandits with polylogarithmic memory with an optimal (up to a polylogarithmic factor) expected regret of $\\tilde{\\mathcal{O}}(\\sqrt{nT})$ and passed the Lean kernel check. This directly resolves a frontier learning theory open problem listed by from SODA 2026, demonstrating the potential of advancing the frontier of real-world scientific discovery. Compared with baselines, our system resolves this open problem in one 15.6-hour run, while no baseline, including frontier agents like GPT-6 Astra with Codex, reaches this bound within 24 hours. The code of this paper is available at https://github.com/xingsixue123/Group-Evolution",
+    "authors": [
+      "Sixue Xing",
+      "Kerui Wu",
+      "Haoyu He",
+      "Yipin Guo",
+      "Yiyu Shi"
+    ],
+    "categories": [
+      "cs.AI"
+    ],
+    "primary_category": "cs.AI",
+    "submitted": "2026-12-01T02:22:56Z",
+    "updated": "2026-12-01T02:22:56Z",
+    "comment": null,
+    "pdf_url": "https://arxiv.org/pdf/2612.00750"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "diagrams/group_evolution.pdf",
+      "caption": "Single-agent evolution and Group Evolution. (a) In evolve loop, an agent proposes a candidate, an external evaluator scores it, and the better one carries over to the next round. (b) In Group Evolution, the group itself is the evaluator. An agent proposes a result; the result passes a kernel-checked gate and is reviewed by peers, and it is merged into the shared library only if accepted; every agent learns from and builds on the library",
+      "label": "fig:group_evolution",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "diagrams/lean.pdf",
+      "caption": "Group Evolution instantiated in Lean. A result includes a Lean module that builds on the library, with a prose claim. The machine check builds it on the current library and has the Lean kernel re-check it. Evidence against a result is a Lean file that the kernel also checks, such as a proof of the claim's negation. The path of a pull request. After the gate, three peer agents review it independently, first seeing only its Lean code and then its claim. Raised issues (some backed by evidence) go back to the author, who fixes, disputes or concedes each one; every revision passes the gate again. Votes are sealed, and the pull request is merged only if all three accept and no valid evidence remains",
+      "label": "fig:lean",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "diagrams/milestone.pdf",
+      "caption": "How ten agents in Group Evolution reached the final proof over hours of running time. Top: the exponent of T in the best regret upper bound proven so far. Bottom: each of the 261 merged results is a dot in its author's lane, placed at the time it was merged. A result builds on another if its Lean code uses it; notes, which have no Lean code, are linked by the dependencies their authors declare. Blue dots are the 208 results (80%) that the final proof builds on, directly or through other results; grey dots are the rest; the red line is the longest chain of Lean code and notes leading to the final proof; circles mark the key milestones",
+      "label": "fig:milestones",
+      "converted": true,
+      "source_format": "pdf"
+    }
+  ],
+  "signals": {
+    "github_url": "https://github.com/xingsixue123/Group-Evolution",
+    "project_page": null,
+    "huggingface": true,
+    "hf_upvotes": 17,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

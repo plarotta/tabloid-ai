@@ -1,0 +1,110 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "figures/fig_overview_v3.pdf",
+    "caption": "L2D overview. Top: a language model turns the prompt and the MJCF into a reward, constraints, a search map, an initial motion and a design space. Bottom: one round of the loop (): language and the physics pipeline propose designs, screens drop about 40%, an MPC planner finds each motion, and judged results refit the design model",
+    "label": "fig:method",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "figures/fig_space_G1.pdf",
+    "caption": "The design space of a Go2, read from its own MJCF file (counts per kind)",
+    "label": "fig:space",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "figures/task_suite_v9.pdf",
+    "caption": "Task suite. The fifteen tasks with L2D designs (orange: changed parts; App.)",
+    "label": "fig:tasks",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "figures/llm_baselines_fig3_ftx8.pdf",
+    "caption": "L2D against language-driven co-design at the same language budget. (a)--(e) Mean score of each method's three best final designs, pooled over seeds and scored on the same six held-out starts, before (solid) and after (hatched) the same longer CEM control search for every method (two restarts at twice the fine-tune's iterations, seeded with the design's own control; dots: designs; dashed: stock robot; pen spin is drawn on a broken axis, and the point above it is 7.6). (f) Gain over stock, normalized to the best bar of each task and averaged",
+    "label": "fig:llm",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "figures/fea_hurdle.pdf",
+    "caption": "Go2 hurdle, stock vs.\\ FEA co-design: lowest point at the apex over a 0.35\\,m bar",
+    "label": "fig:fea",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "figures/design_baselines_clean_penwarm3.pdf",
+    "caption": "L2D against black-box design search. Best gain over the stock robot so far (mean over seeds, 1 s.e.). The baselines count every draw; L2D counts the designs its stand screen lets through, the screen being part of the method. Hurdle, pen spin, and free throw: every method rerun on one code version and judge (pen spin: every design scored on one shared start, L2D with language over six seeds); toss and bin pick: the earlier study",
+    "label": "fig:bbo",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 7,
+    "file": "figures/fig07.png",
+    "original_ref": "figures/go2_outdoor_results.png",
+    "caption": "Go2 soccer kick on hardware. Stock foot (left) vs.\\ L2D's blade (right); both kicks are deployed with the same tuned DIAL-MPC controller (Table a)",
+    "label": "fig:real-kick",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 8,
+    "file": "figures/fig08.png",
+    "original_ref": "figures/real_yam_side_v2.pdf",
+    "caption": "YAM transfer on hardware. Top: the stock parallel gripper (left) and the printed scoop L2D designed, bolted onto the stock jaws (right), carrying and pouring candies. Bottom: the target bin (red) after each of three pick-and-place runs for the stock gripper (top row) and the scoop (bottom row). Both run open-loop DIAL-MPC zero shot; counts are in Table b",
+    "label": "fig:real-yam",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 9,
+    "file": "figures/fig09.png",
+    "original_ref": "figures/transfer_wrap.pdf",
+    "caption": "Long jump to pit leap (Go2). The pit-leap search starts from long-jump designs",
+    "label": "fig:transfer",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 10,
+    "file": "figures/fig10.png",
+    "original_ref": "figures/design_latent_v4.pdf",
+    "caption": "Designs L2D simulated on five tasks (soccer: Aliengo; toss: UR5e; hurdle and standing long jump: Go2; USB insertion: Allegro hand), one t-SNE per task of physical quantities, knobs, and generated parts (671 to 1,505 designs per task). Outlined clusters: the change most of their designs share and how often they succeed. The search spreads into distinct families of bodies rather than refining the stock robot, and the families differ in success: ridged-pad feet clear the hurdle on 83% of tries and deep-cup feet score on 48% of kicks, while on the long jump flat-pad feet land 21% and longer thighs with stronger hips land none. Structure, not only parameter values, decides success",
+    "label": "fig:designs",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 11,
+    "file": "figures/fig11.png",
+    "original_ref": "figures/wm_rank_bars.pdf",
+    "caption": "Ranking designs: world model against one simulator flight. Spearman correlation with the true ranking of the same designs, per study (bars: world model and a single simulated flight of each design; lines: the ceiling from repeated flights, where measured). The model wins 1 of 10, on a bolted arm, and loses every contact-rich task",
+    "label": "fig:wmrank",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 12,
+    "file": "figures/fig12.png",
+    "original_ref": "figures/real_parts_v3.pdf",
+    "caption": "Printed designs with their mounts: the Go2 kicking boot and the YAM scoop",
+    "label": "fig:real-parts",
+    "converted": true,
+    "source_format": "pdf"
+  }
+]

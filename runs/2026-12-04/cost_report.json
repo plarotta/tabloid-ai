@@ -1,0 +1,64 @@
+{
+  "run_id": "2026-12-04",
+  "generated_at": "2026-12-04T18:51:07.308172Z",
+  "total_usd": 2.849457,
+  "ceiling_usd": 4.0,
+  "over_ceiling": false,
+  "unpriced_calls": 0,
+  "by_stage": [
+    {
+      "stage": "extract",
+      "calls": 3,
+      "input_units": 69289,
+      "output_units": 4444,
+      "cost_usd": 0.274527,
+      "target_usd": 6.0,
+      "over_target": false
+    },
+    {
+      "stage": "package",
+      "calls": 4,
+      "input_units": 12305,
+      "output_units": 2174,
+      "cost_usd": 0.124522,
+      "target_usd": null,
+      "over_target": false
+    },
+    {
+      "stage": "rank",
+      "calls": 1,
+      "input_units": 21601,
+      "output_units": 1974,
+      "cost_usd": 0.094413,
+      "target_usd": 2.0,
+      "over_target": false
+    },
+    {
+      "stage": "script",
+      "calls": 13,
+      "input_units": 40055,
+      "output_units": 13789,
+      "cost_usd": 0.327,
+      "target_usd": 3.0,
+      "over_target": false
+    },
+    {
+      "stage": "shortlist",
+      "calls": 110,
+      "input_units": 798225,
+      "output_units": 170034,
+      "cost_usd": 1.648395,
+      "target_usd": 1.0,
+      "over_target": true
+    },
+    {
+      "stage": "voice",
+      "calls": 29,
+      "input_units": 3806,
+      "output_units": 0,
+      "cost_usd": 0.3806,
+      "target_usd": 1.0,
+      "over_target": false
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "figures/production_v1_teaser.png",
+    "caption": "SemanticStress construction and evaluation. Six visually grounded atomic facts are held fixed within a ladder. Three disjoint swaps successively turn two additional facts from true to false, producing captions at doses 0, 2, 4, and 6; all six level pairs are evaluated in both A/B orders. Panel (c) illustrates the comparison between doses 0 and 4 with reversed caption positions. Across 446 ladders, this protocol yields 5,352 ordered comparisons per model",
+    "label": "fig:teaser",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "figures/production_v1_worked_example.png",
+    "caption": "Caption-format worked examples for all four semantic-stress factors. Each panel keeps one grounded image and six fact slots fixed across preserve, low, mid, and high captions. One disjoint fact pair is accumulated per step, making exactly 0, 2, 4, and 6 clauses false while preserving caption structure and fact count. Box colors identify grounded referents and the source of moved semantic values; function words and unchanged predicates remain neutral. Bold tokens with a light-gray background mark the accumulated swapped objects, attributes, or participants, and the inverted predicates in relation ladders. Colors therefore encode grounding identity rather than truth or difficulty",
+    "label": "fig:worked_example",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "figures/overlays/spatial-relation-train-2396716.png",
+    "caption": "A rejected cross-panel relation candidate. The source is a composite of separate patio photographs, yet the proposed preserve caption compares entities across panels---for example, the glass in box B with the table in box A. Their pixel ordering does not define a grounded spatial relation within one scene, so the panel rejected the entire ladder before evaluation",
+    "label": "fig:rejected",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "figures/production_v1_factor_heatmap.pdf",
+    "caption": "Factor-stratified adjacent counterbalanced accuracy. Columns contain attribute binding n=118, compositional n=82, object n=124, and relation n=122 ladders. The weakest factor depends on the model; cell-wise 95% bootstrap intervals are reported in the supplement. Cells report exact percentages",
+    "label": "fig:factor",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "figures/production_v1_dose_response.pdf",
+    "caption": "Dose separation across contradiction gaps. (a) Factor-macro accuracy as captions differ by 2, 4, or 6 contradicted atomic facts; five VLMs improve with gap, while SmolVLM2 remains near chance. (b) Qwen on aligned images and the label-preserving donor-image control defined in Sec.. All points are factor-macro averages, and error bars show 95% factor-stratified ladder-bootstrap intervals. Table reports the item-weighted endpoint, which differs slightly because factor sizes are unequal",
+    "label": "fig:dose",
+    "converted": true,
+    "source_format": "pdf"
+  }
+]

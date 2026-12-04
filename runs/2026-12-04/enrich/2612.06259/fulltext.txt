@@ -1,0 +1,240 @@
+## Introduction
+
+-0.2cm
+Designing a robot requires strong expertise in mechanics, hardware, dynamics, and control. Even when a behavior is easy to describe, finding a body and a controller that achieve it is a slow engineering process: users must reason about low-level hardware choices before they can tell whether a design suits the behavior they have in mind. We ask: can robot design be made as simple as describing what we want a robot to do?
+
+We study prompt-conditioned robot co-design: a user gives the desired behavior and design constraints in words with a task scene, a starting robot and pass conditions, and receives an improved body and controller that deploy sim-to-real zero shot, without training a controller. One system should generalize across robot families (quadrupeds, arms, grippers, dexterous hands, and humanoids) and tasks. This is hard for three reasons: design and control spaces are large and differ between families; each task needs its own objective, which the search can exploit; and every candidate body needs its own motion before it can be judged.
+
+We introduce Language to Co-Design (L2D), which lets a language model propose what to change by reflecting on failures and lets a physics pipeline, built on quantities measured in simulation, decide how much. From the prompt, the language model writes a dense reward for a training-free planner, limits on what may change, and a first map of where to search. Designs are ranked only by a task judge that the user signs off, fixed before the run, and hidden from the planner, so designs improve on the task itself rather than on a proxy the planner can exploit.
+
+L2D makes three contributions. First, a general co-design framework across robots and tasks: L2D runs on fifteen tasks on twelve robots from five families (Fig.). Its design space is read from the robot's simulation file (MJCF): link, joint, mass and actuator fields become knobs, contact parts become signed distance functions (SDFs), and joints can be spliced into any link, from 240 knobs on a quadruped to 825 on a humanoid. Second, prompt to design grounded in measured physics: the language model turns the prompt's constraints (e.g.\ ``only add lightweight 3D-printed parts to the lower legs'') into a fence on the design space and proposes edits by reflecting on why the best design fails, and the physics pipeline sizes them: a small model fitted on the run's results predicts the score from 33 physical quantities, and a measured Jacobian turns its gradient into a knob edit, without differentiable physics. Third, a training-free path from prompt to hardware under real-world constraints: every design gets its motion from a sampling-based planner warm-started from the best motion so far, so no policy is trained and a demonstration can seed the search; the prompt's scope and the robot's real motor limits are enforced in simulation, and topology optimization under the design's simulated loads turns added material into light printed parts deployed sim-to-real.
+
+We evaluate L2D on fifteen tasks and twelve robots, from a quadruped hurdle and an arm toss to dexterous pen spinning, a humanoid free throw, USB insertion, and scooping (App.). L2D improves on the stock robot on all tested tasks, finds the best robot on four of five tasks against language-driven co-design at the same language budget, and reaches complex designs, from an added joint to generated feet and grippers. Two printed designs are deployed zero shot with controllers solved in simulation: a scoop on a YAM arm moves 96 candies per run between bins against 1.5 for the stock gripper, and a kicking blade on a Go2 lofts the ball a median 0.95\,m against 0.16\,m for the stock foot.
+
+## Method
+
+Overview.
+From the robot's MJCF, the task scene, and a prompt, L2D returns an
+optimized design, its motion and, when material is added, printable parts
+(Fig.). A language model turns the prompt into a design
+problem (), the robot file becomes a continuous design space
+(), and a co-design loop searches it (;
+Fig.), in which a physics pipeline informs every proposal and
+turns it into precise knob changes. A run lasts until a design or language
+budget is spent or the user deems the task achieved (App.).
+
+## Human Involvement
+
+Once given these inputs, L2D runs without further input; the user only signs off the judge and the design space. The prompt names one completion event observable in a single episode and may add what the robot must not do, one graded quantity in physical units and a design scope; the language model fills empty slots with defaults (App.). Prompts work best when they name the part that performs the task and grade one quantity in units. The judge is the one component the user must get right, since a reward can be satisfied without doing the task (App.): before the run, the user checks its pass/fail clauses and confirms that doing nothing scores zero; after it, the user watches the best designs on held-out starts and, if one passes in an unintended way, adds a clause and reruns. The user also signs off the design space's hard constraints, knobs that are fixed or hard-limited, and its soft constraints (). A seed motion and, for printed parts, where a part may attach are optional.
+
+## From a Sentence to a Design Problem
+
+Constraints, reward, and judge.
+The language model reads the prompt, the robot and the scene, turns what the prompt says about the body into limits on the design space (), and writes the planner's reward from one templated request (App.), with conditions such as ``without dropping it'' as penalties. The reward only guides the planner; designs are ranked by a judge of pass/fail clauses (the completion event plus clauses that close loopholes, such as going around the hurdle) and a graded reading in physical units, which the user signs off and which is then hashed, hidden from the planner and only made stricter ().
+Search map and starting motion.
+Design regions follow the robot's part groups, each narrowed until most of its random designs stand, and the first round samples them evenly (). The starting motion comes from the planner, from scratch or from a seed motion written by the language model or supplied by the user ().
+
+## Design Space Generalization
+
+Continuous in kinematics, shape, and topology.
+L2D reads the MJCF as generic elements, so one code path handles every robot: it rebuilds 86 of 103 unseen Menagerie models to within 0.1\,mm, and a new robot usually needs no hand-written space (97 robots in nine families). Every numeric field becomes a knob $u [0,1]$ ($u= 12$ is stock), kept physically consistent, contact parts become SDFs with continuous shape parameters, and 43 structural edits change the body. Every body plan maps onto one fixed-length $ =(u,)$, from 240 knobs on a Go1 to 825 on a G1 (App.).
+Hard and soft constraints.
+Constraints the prompt places on the body are hard: knobs outside the stated scope stay at stock, an additive scope permits only added material, and disallowed edits, such as re-rating a motor, are never proposed. Everything else is a soft default: the scope is the whole body for quadrupeds, humanoids and hands, the arm for arm tasks and the gripper for gripper tasks, and each knob group has a default range (e.g.\ $0.625$--$1.6 $ stock link length). A range the best designs keep pressing against is widened, up to $4 $ (App.), and users can alter any soft limit in the prompt, widening or narrowing a range or the scope, or make it hard by stating it ().
+Physical quantities. A run tests about a hundred designs, too few to learn how hundreds of knobs map to performance, and a knob means different things on different robots. L2D therefore describes each design by 33 physical quantities $ ()$ of mass and inertia, posture, geometry and actuation (e.g.\ trunk height, torque per kilogram), read from the settled model and z-scored over the run (inapplicable ones zero), so designs with different parts share one scale. The learned design model fits them from a few dozen designs (), the Jacobian turns a wanted change in them into knob changes (), the novelty screen measures distance in them (), and the language model explains failures in their terms ().
+
+## The Co-Design Loop
+
+Each round proposes designs, screens them, finds a motion for each and
+judges it; the results refit the learned design model that guides the next
+round (Fig., bottom; App.).
+LLM reflection.
+Claude Opus sees the evidence the physics search uses (how the best design fails, which quantities the learned model says should change, which knobs move them most, how far the model can be trusted), the best designs so far, and its own earlier predictions next to outcomes. It returns a short reflection and designs, each with a numeric prediction of the judge's readings, so over a run it learns how far to trust its physical intuition.
+Physics edits.
+The physics pipeline turns the learned design model into edits: each moves a design's quantities along $g$, the gradient of the learned design model (). The Jacobian $J= / u$ is measured by finite differences without simulating motion, including side effects such as the mass a longer link adds, and the smallest knob change that produces the target, $ u (J^ J+ I)^-1J^ g$, is tried at several step sizes scaled to the robot's tolerance (App.). This gives directed design updates from a black-box simulator, with no differentiable physics.
+Search map.
+Regions of the space are chosen by Thompson sampling on how often their designs clear a goal score, and an archive keeps the best design for each kind of behaviour as parents for edits, so several distinct good designs stay alive.
+
+Design proposals.
+Each round proposes ten designs. A quarter are drawn fresh and the rest are edits. The language model proposes the edits until the learned model predicts held-out designs (rank correlation $ 0.2$). The physics pipeline then proposes most edits, and the language model returns every fourth round. Language thus supplies ideas while data is scarce, and the physics pipeline supplies precision once data is available.
+Design screens.
+Finding a motion takes 100--200\,s per design, so cheap screens run first: validity rejects designs that fall or self-intersect, novelty skips designs too close to one already tested, and, once the model is trusted, predicted score keeps the better half of 20 candidates. They discard about 40% of proposals at about 1% extra wall-clock time; world models screened no better (App.).
+Control.
+Each remaining design gets its own motion from closed-loop cross-entropy MPC on the reward (App.); no policy is trained. Each planner starts from the best motion so far, which carries over because body edits never change the command interface (27% less wall-clock time); designs share the planner's random numbers, so score differences are design differences; and a control screen stops searches below the median of earlier designs (17% fewer episodes, same finals).
+Judge and score.
+A success under the signed-off judge () scores 10 plus its graded reading and a failure the fraction completed, so any success outranks every failure. Each design is scored from one start, and the most promising are rescored from up to six (App.). The best becomes the final robot, tested on six held-out starts.
+Learned design model.
+An ensemble of 16 ridge regressions on bootstrap resamples maps the z-scored quantities to the judge score and up to three graded readings, refitted each round from this run alone: its mean $ $ ranks candidates, its spread $ $ marks uncertainty, its gradient $g$ steers physics edits, and its held-out accuracy decides when the physics pipeline takes over.
+
+## From Simulation to Hardware
+
+A finished run reaches hardware in four steps, none of which trains a policy. (1) FEA co-design. Loads recorded from the best designs' winning motions drive stress-based topology optimization in printed PLA, which fine-tunes each part into the lightest one that still completes the task within its stress and deflection limits (Fig.; App.). (2) Robust control. DIAL-MPC is run on the finalized design under the user's reward and the robot's real motor limits, over randomized starts and worlds. (3) Printing. The parts are 3D printed, with mounting holes added to bolt onto the stock robot. (4) Sim-to-real. The design and its control are deployed on the real robot zero shot ().
+
+## Experiments
+
+We ask four questions. (i) At the same language budget, does L2D find better robots than published language-driven co-design methods and the stock robots? (ii) Without language, how does its search compare with black-box design optimizers? (iii) Do the designs work on real robots? (iv) Does the loop carry over to additional tasks, and do designs transfer between tasks?
+
+Tasks and metrics. We test L2D on fifteen tasks and twelve robots (Fig.; App.). All methods share the simulator (MuJoCo 3.11), each task's design space, planner settings fixed once per task (App.) and frozen judge. We report the final robot's score, its gain over the stock robot and the pass rate, the share of simulated designs that succeed.
+Baselines. Language-driven co-design (i), on five tasks with Claude Opus and the same language budget per seed as L2D: RoboMoRe alternates morphology refinement with reward rewriting, VLMgineer asks for mutations and crossovers of rendered elite designs, and Eureka+Random Design writes rewards on the stock robot with Eureka and flies the best on random design edits. Black-box design search (ii), against L2D without language: random search, Bayesian optimization (Mat\'ern-5/2 Gaussian process, expected improvement over 512 candidates) and CMA-ES from the stock design, each with 1,000 designs per seed and no language model.
+Real-world tests. For (iii), two printed designs, a kicking blade on a Go2 and a scoop on a YAM arm, run on hardware zero shot with controllers solved in simulation, against the stock robots ().
+Additional tasks and transfer. The loop runs on the other tasks and is seeded from related tasks (iv)().
+
+## Results
+
+5pt
+ 
+ Gains over the Stock Robot.
+We first ask whether changing the body is worth it: given the same control search, does a co-designed robot beat the stock one? It does on all fifteen tasks (App. and), and the gain follows how much the stock body limits the task. Results are means over three seeds, each judged on 6 held-out starts. Printed tread feet let the Go2 climb a 0.45\,m box on 11 of 18 starts, and redesigned legs carry it over a 0.58\,m pit on 4 and land a standing long jump on 15, where the stock Go2 does none of these. The Aliengo scores 3.11 points per start against 1.18 and puts the ball in the top-left corner on 4 starts against 1, where a goal scores 10 plus up to 1 for accuracy and speed and a miss up to 1 for how close it came. A printed scoop tips 8.2 of 12 balls per start into the green bin, where the YAM gripper tips 4.8. Where the stock robot already succeeds, the design does better. The Go1's hurdle score rises from 10.8 to 15.5 and the UR5e's toss score triples (28.8 against 9.0, Fig.), the ANYmal scores 10.22 against 6.23 on the rocky slope, and the Gen3 rests its curling stone in the house on 4 of 18 starts against 1. The gain shrinks where the stock robot nearly succeeds, as in bin pick (14.8 against 13.6) and USB insertion (18 of 18 starts against 13). Under the Go2's real motor limits, FEA co-designed feet lift its lowest point over a 0.35\,m hurdle from 0.33\,m, which lands on the bar, to 0.56\,m (Fig.). Co-design therefore pays most when no controller can reach the goal on the stock body.
+
+ Comparison with Language-Driven Co-Design.
+
+Prior language-driven methods let the model decide both what to change and by how much, so we compare against them at the same language budget over three seeds to test whether handing the second decision to the physics pipeline matters (Fig.; the same control fine-tune for every method, with extra fine-tuning budget for L2D on the hurdle). This matches language cost, not search effort: L2D's physics edits cost no language, and only L2D uses the screens and control warm start of, which the black-box comparison separates. L2D finds the best robot on four of five tasks, with an average gain of 0.99 against 0.49 for VLMgineer, 0.44 for RoboMoRe, and 0.25 for Eureka+Random Design. Its hurdle finals score 15.5 against at most 10.9, so the baselines barely improve on the stock Go1, and its toss finals throw 18.8\,m against 9.8\,m. The gap survives the fine-tune (average gain 1.00 against 0.47 to 0.54), so it lies in the bodies rather than in their controllers. Bin pick saturates at about 14.8 for every method. The free throw stops measuring design after the fine-tune, since every method, and the stock G1 given a long enough search, reaches the maximum of 11.0 points. App. reruns every method under one rule (100 designs per seed, five or more seeds, the same warm start and judge), where L2D leads on the hurdle, toss, and bin pick.
+
+ Comparison with Black-Box Design Search.
+
+Black-box optimizers need no language or physics model, so they test whether L2D's extra machinery earns its place at a
+large budget (1,000 designs per seed, Fig.). L2D with language reaches the highest average gain, 0.93 against
+0.85 for CMA-ES, 0.72 for Bayesian optimization, and 0.26 for random search; without language L2D reaches 0.82, slightly below
+CMA-ES. At an equal budget of 100 designs with the warm start given to every method (App.), L2D's mean is above CMA-ES's on all five tasks. The advantage is largest in ceiling on the toss, where L2D gains 40.3\,m over the stock arm against 26.9\,m for CMA-ES, and in
+reliability on the hurdle, where the best scores are close (5.4 against 5.0) but 74 to 76% of L2D's designs clear the board
+against 40% for CMA-ES. Language mainly saves early budget: on the toss, 128 designs with language gain 33\,m, which
+the language-free search needs about 540 designs to match. The physics pipeline helps less where plain search already finds the good region, as CMA-ES's close second place shows.
+
+## Real-World Deployment
+
+To check that designs survive leaving simulation, we print the two additive designs (App.) and run each zero shot against the stock robot under the same protocol (Table). Controller. The final design's motion is re-solved with DIAL-MPC, a sampling-based planner that anneals its sampling noise at every step, under the robot's real motor and joint-speed limits, and exported as an open-loop tape of joint targets tracked by the stock PD controllers. Nothing is trained or tuned on hardware; a joint-speed guard switches the motors to damping if a limit is crossed.
+
+ Go2 Soccer Kick. L2D
+adds a printed blade (Fig.) to the kicking foot (front right). In simulation, it kicks 2.78\,m on average over 400 randomized worlds (98% within $10^ $ of the goal line) against 1.90\,m (65%) for the stock Go2 with the same controller search. On hardware, the blade (6 kicks) and the stock foot (6 kicks) run the same 50\,Hz kick tape, gains and ball placement toward a wall 2.79\,m ahead. The blade lofts the ball on every kick, a median 0.95\,m high for 0.90\,s at about $60^ $, twice reaching the wall in the air. The stock foot strikes low (0.16\,m at $17^ $) and sends the ball nearly straight up once; its swing trips the guard on 3 of 6 kicks against 1 of 6, and the robot stays upright after 4 of 6 against 5 of 6.
+
+ Printed parts. Stress-based topology optimisation under the motion's simulated loads () cuts a printed calf part from 549 to 104\,cm$^3$ (680 to 130\,g) while its peak von Mises stress falls from 15.6 to 14.4\,MPa, below the 20\,MPa limit, and its largest displacement rises from 1.4 to 4.4\,mm. Both deployed changes are added parts on an unmodified robot, fitted without redesigning the machine.
+
+ YAM Transfer.
+L2D replaces the gripper with a printed scoop (Fig.) in two pieces that bolt onto the stock jaws (App.). Both
+run open-loop DIAL-MPC tapes: three scoop-carry-pour passes for the scoop, seeded with one hand-guided demonstration, and
+a pick-and-place motion for the stock parallel gripper. Over 6 runs each, from a full source bin to an
+empty target bin, the scoop delivers 96 candies per run on average (92 to 103) against 1.5 (0 to 3) for the stock gripper,
+at the cost of about five spilled on the table; all 12 runs complete.
+
+## Transfer Across Tasks
+
+Each run produces designs and a physics map, so we test whether a new task can start from them instead of from nothing, by flying
+the source task's three best designs in the first round of a new run (Fig.; same robot, three seeds, 80 designs
+per run). Transfer helps when source and target share physics and does little otherwise. On a Go2, long-jump designs helped a
+run-up pit leap on every seed (better by 0.45, 0.46, and 1.29 after 10, 40, and 70 designs), the only design that crossed the pit came from a seeded
+run, and without language pit-leap designs raised the long jump's final score by 5.3 on every seed. From toss to curling, or from a
+source that found nothing (a Go1), it did little. Where no design knobs are shared, the physics map alone can still help: the
+bin pick (FR3) and the scoop (YAM) align only weakly (cosine 0.30 between the quantity shifts of their best designs, against 0.98
+for the two Go2 jumps), and a bin-pick prior lifts the scoop's best design after 100 designs from 12.2 to 14.1, though it starts
+slower. A finished run is thus reusable knowledge whose value follows how closely two tasks' physics align.
+
+## Related Work
+
+LLM-driven robot design.
+Large language models (LLMs) now mutate designs in evolutionary loops, rewrite morphology and reward together, or turn a prompt into a robot, and have reached hands, continuum, voxel, and legged robots. Each works in one small or fixed family, most train a policy per design, and the model decides both what to change and by how much. The second step is the weak one: foundation models struggle with physical reasoning, optimization by prompting degrades as problems grow, and LLMs rank close designs poorly, turn simulator feedback into imprecise edits, and propose designs that are feasible far more often than they work (96% against 27%, chen2026aidsr). LLM-written rewards are proxies the search can exploit. Eureka, RoboMoRe, and Debate2Create keep an outer objective but show it to the model, so the search can still fit it. In L2D the judge is frozen and hidden from the search, the physics pipeline rather than the model sizes each edit, and the design space is read from any robot file.
+
+Co-design of morphology and control.
+Prior work grows creatures from blocks, voxels, or grammars and co-optimizes design and control with reinforcement learning, differentiable simulation, or a learned surrogate, each in a benchmark-specific space. Morphology-conditioned controllers amortize training but stay tied to the spaces they were trained on, and value gradients of a policy trained on 50 robots steer only continuous parameters. Black-box optimizers see a design only as a vector and a score, gradients through contact can be unreliable, and learned guidance has been fitted in parameter or grammar space. L2D is training-free, edits structure as well as parameters, and fits its model on 33 measured physical quantities, so its gradient names a physical cause that the language model can read and a Jacobian can act on.
+
+Training-free control and design on hardware.
+Sampling-based MPC runs real quadrupeds and hands without a trained policy, and motion priors cut its cost, but always on a fixed body. Co-design on hardware mostly trains a policy for the design, replays simulated motions only for design tools, or optimizes printed legs apart from the task, although strength and manufacturability belong in the loop. L2D controls every candidate and the deployed design with one planner and sizes each printed part under the loads of its motion. Its few printed designs match the hardware scale of this line of work.
+
+## Conclusion and Limitations
+
+We presented L2D, a training-free co-design framework that runs one loop unchanged across five robot families: a language model decides what to change, a physics pipeline decides by how much, and a planner that needs no training flies every design within the real robot's limits, so printed designs deploy zero shot. It beats the stock robot on every tested task and finds better robots than language-driven co-design at the same budget. Language alone raises the floor but not the ceiling, and the judge must be fixed and checked for loopholes.
+Limitations. (i) Rigid bodies only: soft, continuum, and compliant bodies are outside the design space, and printed parts fly as rigid solids with stress checked afterward. (ii) Control-limited tasks: on the free throw a longer control search gains more than the design. (iii) It edits a starting robot rather than inventing a body plan, and a badly scoped space can reach designs that cannot be built or mounted. (iv) Weak guarantees: finals are chosen on at most six starts in one simulator, and a signed-off judge can still be passed in unintended ways (App.). (v) It needs a graded signal: under a near-binary judge, failing designs give the search nothing to climb. (vi) Limited hardware: two additive designs were deployed over 6 trials each, link, joint and motor changes are validated only in simulation, and wear, backlash and thermal limits are invisible to the loop. (vii) Cost: each design needs its own control search, so runs take days and three seeds cannot separate conditions on hard tasks.
+
+ iclr2027_conference
+ iclr2027_conference
+
+## Task Suite
+
+Each task with a render of an L2D design; results are in, and Table gives the five comparison tasks' sentences, design spaces and judges.
+
+ [t]0.20 0pt [width=]figures/gal_hurdle.jpg [t]0.27 0pt Hurdle (Go1). ``Hurdle over the wall in front of you: get over it and past it.'' From 0.60$ $0.10\,m behind a 0.30\,m board, over it, not round, ending 5\,cm past it. Generated feet, printed calf parts and added joints in scope. [t]0.20 0pt [width=]figures/gal_toss.jpg [t]0.27 0pt Toss (UR5e). ``Throw the ball as far as you can.'' A UR5e with a Robotiq 2F-85; arm links and joint splices in scope, graded on landing distance after a real release. 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_binpick.jpg [t]0.27 0pt Bin pick (FR3, after robosuite). A Franka FR3 with a generated gripper (40 continuous and 10 discrete parameters) moves a can between two bins and leaves it upright. [t]0.20 0pt [width=]figures/gal_pen.jpg [t]0.27 0pt Pen spin (Sharpa hand, Menagerie). ``Spin it one full turn without dropping it, ending steady.'' Fingertip joints and shapes in scope. 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_basketball_opus69.jpg [t]0.27 0pt Free throw (G1). ``Shoot it into the hoop without stepping over the line.'' Arm and spine splices, segment lengths and arm motors in scope. [t]0.20 0pt [width=]figures/gal_curlgen3.jpg [t]0.27 0pt Curling (Gen3). A Kinova Gen3 slides a stone to rest in the house; a stone that leaves the ice is a miss. Held out while L2D was developed. 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_rocky.jpg [t]0.27 0pt Rocky slope (ANYmal C). An ANYmal C sprints up a rocky slope, with the whole body in scope. [t]0.20 0pt [width=]figures/gal_hammer.jpg [t]0.27 0pt Hammer (Panda, DexJoCo). A Panda gripper drives a nail; fingers and mount in scope. 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_longjump.jpg [t]0.27 0pt Standing long jump (Go2). A Go2 leaps a 0.30\,m pit from standing, with no run-up; the source task for transfer (). [t]0.20 0pt [width=]figures/gal_gap.jpg [t]0.27 0pt Run-up pit leap (Go2). A Go2 runs up and leaps a 0.58\,m pit, seeded with long-jump designs (). 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_curlur5e.jpg [t]0.27 0pt Toss to curling (UR5e). The UR5e's curling runs seeded with toss designs (). [t]0.20 0pt [width=]figures/gal_climb.jpg [t]0.27 0pt Box climb (Go2). A Go2 with printed tread feet over its stock calves climbs onto a 0.45\,m box and stands on all four feet. 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_soccer_opus51.jpg [t]0.27 0pt Soccer (Aliengo). ``Shoot this soccer ball into the top left hand corner of the net without crossing the line.'' Feet in scope; the best design has a printed deep-cup foot. [t]0.20 0pt [width=]figures/gal_scoop.jpg [t]0.27 0pt Scoop (YAM arm). ``Scoop the balls out of the blue bin and tip them into the green bin, as many as you can as fast as you can.'' Only the end effector in scope; a printed deep-walled scoop replaces the gripper, deployed in two pieces bolted onto the stock jaws (). 
+
+ 4pt
+ [t]0.20 0pt [width=]figures/gal_usb.jpg [t]0.27 0pt USB insertion (Panda + Allegro). ``The USB flash drive is in your hand: insert it fully into the laptop's USB port.'' Only the hand in scope, with a misaligned drive. Robot and arena from DexJoCo (MIT). [t]0.20 0pt [width=]figures/gal_longkick.jpg [t]0.27 0pt Soccer long kick (Go2). The front right foot kicks the ball as far as it can, straight at the goal, while the other feet stay planted; only a printed part on that foot may be added. Deployed on hardware (). 
+
+ 4pt
+
+## Implementation
+
+Design space.
+An MJCF is parsed losslessly into typed elements (bodies, joints, geoms, meshes, shapes, equalities, tendons, actuators); it round-trips exactly on all 31 starting robots and on 86 of 103 unseen Menagerie models. A knob is one numeric field of one element (link offset or length, joint axis or range, mass, inertia, damping, armature, gear, force limit, servo gains), $u [0,1]$ with $u= 12$ the stock value; multiplicative fields use $x(u)=x_0\, ^2u-1$, $ >1$, so equal steps are equal ratios. Contact parts are regenerated as SDFs: feet and fingertips are a smooth union of superquadrics over 28 bounded parameters, gripper fingers are tubes swept along a curved centreline, and solids are meshed, collided as convex pieces and given mass from volume. insert_dof adds a joint to a link (second knee, telescoping shank, wrist, spine or fingertip knuckle) whose placement, range and gear are knobs. Every body plan is mapped back onto the stock knob vector, so all designs of a task share one fixed-length vector.
+
+From prompt to design problem.
+From one templated request, the language model writes a dense planner reward as Python over a fixed state interface (trunk, limb tips, scene bodies, contacts, phase), with conditions such as ``without dropping it'' as penalties; a reward is kept only if a search on the stock robot scores higher under it than standing still, and the reward is rewritten every two rounds, each candidate ranked by the judge. The same model writes the judge's pass/fail clauses and graded reading for the user to sign off, and turns the prompt's limits on the body into a fence: knobs outside it stay at stock, disallowed body plans are never drawn, and under an additive fence every design is the stock part plus a printed add-on. The fenced space is split into regions by element group (on a quadruped: feet, leg shape, kinematics, leg topology, motors, mass), and each region's sampling width is shrunk until at least 75% of its draws stand.
+
+Controller.
+Each design's motion comes from closed-loop cross-entropy MPC: 96 samples, four iterations, the best quarter as elites, initial standard deviation 1.0 of the command range (floor 0.05), mean smoothing 0.3, and knots held for 0.04\,s (quadrupeds) or 0.048\,s (arms, hands, humanoid). Commands are knot offsets from the home servo targets. These settings are fixed once per task and shared by every method.
+
+## Co-Design Loop Details
+
+Rounds. Each round proposes ten designs, a quarter fresh draws from Thompson-sampled regions and the rest edits of the current best design (one third) or an archive design. The language model proposes the edits until the learned model predicts held-out designs (out-of-fold Spearman $ 0.2$ on at least 12 designs), then every fourth round; physics edits fill the other rounds.
+
+LLM reflection. Besides the evidence of, Claude Opus sees the five knobs that move each quantity most under the Jacobian; each design names a parent, its changes and a numeric prediction of the judge's readings.
+
+Physics edits. $g$ is the normalized gradient of the predicted score in z-scored quantities, and $J= / u$ is measured by central differences of $ 0.2$ of each knob range (about 13\,s for a Go1, cached per parent). The edit
+ 
+is tried at RMS steps of 0.03--0.15, ranked by $ + -3 u ^2$ on the predicted quantities $ +J u$. Steps scale with the robot's tolerance, and an edit that falls is halved toward its parent up to twice.
+
+Search map and soft limits. A goal score is set at the level a third of round-1 designs reached; each region keeps a Beta posterior over clearing it and is chosen by Thompson sampling. When half of the 12 most recent successes sit within 12% of a bound of one knob group, its range widens by 25%, up to four-fold.
+
+Screens and control. Validity: the design holds its home command without tilting past about $45^ $, sinking below half height or self-intersecting, and a gripper opens and closes around the object. Novelty: candidates closer to a tested design than the 10th percentile of nearest-neighbour distances are skipped. Predicted score: once the model is trusted, the better half of 20 candidates by $ $ go forward. Each planner starts from the best design's executed commands, shifted by the difference in home commands; designs share the planner's random numbers; and from its fourth re-plan a search stops once it scores below the median of earlier designs.
+
+Learned design model. 16 ridge regressions ($ =1$) on bootstrap resamples predict the score and up to three graded readings from the z-scored quantities, refitted every round from this run alone; $ $ is the mean and $ $ the ensemble spread.
+
+## Experimental Protocol
+
+All methods share MuJoCo 3.11, each task's design space, controller settings and frozen judge. A success scores 10 plus its graded reading and a failure the fraction completed. Every design is scored on one start, each round's three best on four and the run's three best on six; the best of these is the final robot, re-judged on six held-out starts. We report its score, its gain over stock and the pass rate, with bootstrap 95% intervals over seeds. What each run is given. Judges are written by the language model, signed off and frozen before any method runs; clauses that close loopholes found while building the suite were added by hand (App.). In the language-budget comparison () the hurdle, toss, bin pick and free throw use one fixed reward shared by all methods, pen spin a language-written reward, and RoboMoRe and Eureka+Random Design rewrite rewards by design; the starting motion is written by the language model, except on bin pick and the free throw, where it scored nothing and the task's scripted motion is used. Control fine-tune. For Fig., each method's three best finals per task get the same longer search (two restarts at twice the iterations, seeded with the design's own control), and a design keeps the better of its study score and the fine-tune. With a long enough search the stock G1 also scores the free-throw maximum, so that task stops measuring design. No tuning and zero shot. No tuning means that nothing above is set per task or per robot by hand, except the per-task controller settings, the hand-added judge clauses and the two scripted motions; zero shot means that the printed part and the controller solved in simulation run on the robot with no on-robot tuning or training.
+
+## Every Method at the Same Design Budget
+
+Here every method runs under one rule (Table): MuJoCo 3.11, the same design space, frozen judge, six held-out starts, control warm start and planner settings, equal simulation and wall-clock budgets, and 100 simulated designs per seed on the five comparison tasks, the language methods with the same model and budget per seed. Baselines run seeds 3--7 and L2D seeds 3--10 (4--7 on the free throw). L2D has the best mean on the hurdle (20.2 against 16.1), the toss (43.8\,m against 30.0\,m) and bin pick (16.18 against 16.02), reaches the free-throw ceiling of 11.0 as VLMgineer does, and sits on the pen-spin plateau near 10. Its normalized gain is 1.00, against 0.76 for VLMgineer and 0.49--0.66 for the rest, with pass rates of 0.90--1.00 on every task; on the toss its seeds spread from 13.3 to 62.7\,m, so the margin is a point estimate.
+
+## World Models as Design Screens, Proposers, and Planners
+
+Before settling on the learned design model, we tried learned world models in every role a model can play in a co-design loop, in 114 experiments on quadruped jumping, hurdling and arm tasks; none survived into L2D (Fig.). Ranker and screen. A capability world model trained on 41,472 episodes (288 quadruped bodies, six tasks) ranks fresh bodies at Spearman $+0.54$, below flying each once ($+0.63$), $-0.35$ on a held-out task and near chance inside a loop; as the hurdle screen it was 17% cheaper than the learned design model but no better than chance. Proposer. Refitted on 1,583 of the loop's hurdle designs, its proposals lowered the mean score by 0.034 with twice the falls; on a wall jump a model that both proposed and screened let 12% of designs clear against 62% without it. Gradient and planner. Its design gradient lost 0.38 over eight arms where ridge and random steps gained 1.12, and as a planner it ranked motions backwards once moving. A design's score depends on the motion found for it, which a model trained on earlier controls cannot see, so every design that counts is simulated and judged.
+
+## From Design to Hardware
+
+Four rules keep a design consistent in simulation: knobs are bounded changes around stock (link length $0.625$--$1.6 $, mass $0.5$--$2 $, gear $0.4$--$2.5 $) with coupled fields moving together; a design is flown only if it compiles, settles and holds its home command; the prompt's scope is a hard limit; and a printed part must meet stress and deflection limits under its own motion's loads. They do not ensure that a re-rated motor or a lengthened link exists as a part, so both deployed designs are additive (Fig.).
+
+FEA co-design.
+The chosen motion is re-flown and, in each printed part's frame, the joint reaction, every contact force on the part and the body's acceleration field are recorded at the frames of peak contact force and peak joint torque. A 2\,mm voxel grid of trilinear hexahedra in printed PLA ($E=3.5$\,GPa, $ =0.36$) covers the part, with stock voxels never removed and the joint clamped. With $ _e \0,1$ the print occupancy,
+ 
+over load cases $c$. Bidirectional evolutionary structural optimisation removes the least-stressed 4% of print and adds print next to highly stressed voxels, within two voxels of the original part and 30\,mm clear of the joint, for up to 60 steps; the lightest iterate meeting every constraint is re-checked in CalculiX and exported as an STL with mounting holes.
+
+## Writing Prompts for L2D
+
+Recommended template. Only the first line is required; every slot left out is a choice the language model makes for the user.
+ 
+ [TASK] Make the [robot] [observable action] [with / over / into the [scene object]]. 
+ x[SUCCESS] It succeeds when [end state seen in one episode: which part, where, for how long]. 
+ x[CONDITIONS] Without [ways of passing that must not count: touching X, falling, crossing Y, dropping Z]. 
+ x[GRADED] Better means [one quantity in physical units: farther, faster, more turns, more time to spare]. 
+ x[SCOPE] You may change [parts] [freely / only by adding printed material]; do not change [parts, motors].
+ 
+The deployed scoop task in this form: ``Make the YAM arm scoop the balls out of the blue bin and tip them into the green bin. It succeeds when the balls rest inside the green bin at the end of the episode. Without touching the table or knocking either bin over. Better means more balls, sooner. You may change only the end effector, as a printed part fitted to the gripper; do not change the arm or its motors.'' What makes a prompt work. Name one completion event, how the task must not be done (the hurdle needed ``went over, not round''), the part that does it and one graded quantity in units, and scope in words a fence can use (``only add'' or ``printed'' make a design additive).
+
+## Reward Hacking: What a User Needs to Know
+
+The planner finds any gap between its reward and the task, so L2D ranks designs only by the signed-off judge, which is frozen, hashed, hidden from the planner and only made stricter. Before the judges were final, the search exploited an inverted robot, a trot's flight phase and a target within reach of the start; each is now closed by a clause. Before a run, the user checks that the judge reads zero under standing still, flailing, sprawling and diving; after it, the user watches the best designs on held-out starts and adds a clause if one passes without doing the task.

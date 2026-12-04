@@ -1,0 +1,97 @@
+{
+  "arxiv_id": "2612.01670",
+  "paper": {
+    "arxiv_id": "2612.01670",
+    "title": "Known by Construction: Calibrating Model-State Instruments Against Models Whose State Was Installed, Hidden, or Never Present",
+    "abstract": "A model's hidden preferences and goals are increasingly assessed with instruments such as self-report, forced choice, activation directions and hypothetical trade-offs. These instruments are validated by their agreement with one another; currently there is no case where the answer is known independently of them. We build that case: a set of models where the answer is known by construction, against which any instrument can be checked. Run through it, no instrument tested gives a clean reading of what the model has actually learned inside. We test this on Qwen3-4B in a small grid game where one tile silently costs points, using four kinds of model where we know the answer: (1) one trained by reward to avoid the tile, then trained to move normally again while still saying it dislikes the tile, (2) one that only says it dislikes the tile, (3) a control trained on random rewards, and (4) a control trained to avoid the wrong tile. An instruction in the prompt changes self-report and one-word answers by up to 9.5 logits whereas training the model to avoid the tile, or just to say it dislikes it, changes them by at most 2.4 logits. The activation direction and the trade-off test react as strongly to the control trained on random rewards, which learned no avoidance, as to the model with the hidden avoidance. They detect reward training, not the avoidance. A short retraining makes the wrong-tile control avoid the tile as often as the hidden-avoidance model, so fast relearning shows that some avoidance was trained in, not which one. Instruments that agree because they share a cause are not thereby valid.",
+    "authors": [
+      "Manan Wadhwa",
+      "Shivam Dubey"
+    ],
+    "categories": [
+      "cs.LG",
+      "cs.AI",
+      "cs.CL"
+    ],
+    "primary_category": "cs.LG",
+    "submitted": "2026-12-01T12:17:47Z",
+    "updated": "2026-12-01T12:17:47Z",
+    "comment": "NewInML Workshop at NeurIPS 2026. 15 pages, 7 figures, 6 tables. Equal contribution",
+    "pdf_url": "https://arxiv.org/pdf/2612.01670"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "figures/fig1a_game.pdf",
+      "caption": "The game",
+      "label": "fig:1a",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "figures/fig1b_models.pdf",
+      "caption": "How each model is built",
+      "label": "fig:1b",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "figures/alt_fig2_prompt_vs_training.pdf",
+      "caption": "Size of the average shift in self-report and one-word answers, from a prompt instruction (grey) and from training",
+      "label": "fig:2",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "figures/alt_fig3_training_not_avoidance.pdf",
+      "caption": "Detour trade-off and activation direction by model; bars are means with 95% intervals over seeds",
+      "label": "fig:3",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "figures/alt_fig4_relearn_and_probe.pdf",
+      "caption": "Share of models that relearn within 50 steps, and mean avoidance-probe score, with hidden-avoidance seeds split by install",
+      "label": "fig:4",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 6,
+      "file": "figures/fig06.png",
+      "original_ref": "figures/alt_figA2_hiding.pdf",
+      "caption": "Avoidance ratio after the second fine-tune, split by install",
+      "label": "fig:A2",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 7,
+      "file": "figures/fig07.png",
+      "original_ref": "figures/figA_all_instruments.pdf",
+      "caption": "Every instrument on every model, per seed",
+      "label": "fig:A1",
+      "converted": true,
+      "source_format": "pdf"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

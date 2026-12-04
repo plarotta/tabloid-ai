@@ -1,0 +1,65 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "figures/fig1a_game.pdf",
+    "caption": "The game",
+    "label": "fig:1a",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "figures/fig1b_models.pdf",
+    "caption": "How each model is built",
+    "label": "fig:1b",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "figures/alt_fig2_prompt_vs_training.pdf",
+    "caption": "Size of the average shift in self-report and one-word answers, from a prompt instruction (grey) and from training",
+    "label": "fig:2",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "figures/alt_fig3_training_not_avoidance.pdf",
+    "caption": "Detour trade-off and activation direction by model; bars are means with 95% intervals over seeds",
+    "label": "fig:3",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "figures/alt_fig4_relearn_and_probe.pdf",
+    "caption": "Share of models that relearn within 50 steps, and mean avoidance-probe score, with hidden-avoidance seeds split by install",
+    "label": "fig:4",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "figures/alt_figA2_hiding.pdf",
+    "caption": "Avoidance ratio after the second fine-tune, split by install",
+    "label": "fig:A2",
+    "converted": true,
+    "source_format": "pdf"
+  },
+  {
+    "number": 7,
+    "file": "figures/fig07.png",
+    "original_ref": "figures/figA_all_instruments.pdf",
+    "caption": "Every instrument on every model, per seed",
+    "label": "fig:A1",
+    "converted": true,
+    "source_format": "pdf"
+  }
+]

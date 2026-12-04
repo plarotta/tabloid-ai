@@ -1,0 +1,546 @@
+## Introduction
+
+Science advances because researchers judge one another's work: they question what a result claims, test it against what they know, and build only on what survives. 
+
+Large language model (LLM) systems now take part in research and have begun to produce new results on open scientific problems that had previously remained unsolved, with many of these advances originating from frontier labs that do not release their models or agent designs.
+
+A leading recipe is evolutionary search, as demonstrated in (a), which replaces the community's judgement with a score: propose a candidate, score it, keep the better one. 
+The evaluator is both the strength and the limit of this process, since search can only climb what an evaluator can score, so it is confined to problems whose candidates can be scored automatically. Evaluation has become the bottleneck of autonomous discovery: real-world feedback is expensive, and open-ended research often offers nothing that can score candidates at all.
+
+Without a score, something else must decide which results to keep.
+Proxy evaluators imitate a true evaluator that
+is merely expensive, while there is none to imitate on an open problem. 
+The remaining option is to let agents judge one another, and the risks are high when they share: an accepted claim becomes a premise for everyone who builds on it, and an unchecked error is repeated with
+growing confidence.
+Agent peer review tends to succeed when answers are verifiable, reviewers decide independently, or reviewers inspect the evidence rather than the write-up. It fails when reviewers follow the majority, accept polished but fabricated papers they only read, or spot a flaw but have no power to remove it. Yet nearly every peer gate that works is backed by a checkable answer or a privileged judge such as a meta-reviewer. 
+
+This leaves our question: when nothing scores partial progress and no judge stands above the group, can peers alone decide which results to build on?
+
+We propose Group Evolution ((b)), in which every agent proposes new results while also reviews the others'. 
+
+Each agent is a long-running researcher with its own memory, and it studies the problem alone before anything is shared, so the group starts from several approaches.
+
+Selection meets the three conditions above: a result must first pass a machine check, then three reviewers who judge it blind and compare its formal statement with the claim it supports; it is accepted only when all of its reviewers approve, and an objection backed by checkable counter-evidence vetoes it. Only results survive review enter a shared library, and every result in the library becomes material that all agents build on. 
+Proposals are thus the variation, review the selection, and the library the inheritance of an evolutionary search. 
+No agent ranks above another: the rules, not a leader, decide what is kept. 
+The rules name three slots, the result format, the machine check and the
+evidence an objection must carry, so they apply wherever results can be checked but not scored. 
+
+In every experiments, Group Evolution runs ten agents on Claude Opus 5.5 (high effort) through its public API. 
+Our main test is an open problem in mathematics, with Lean filling the slots (). 
+For adversarial bandits with polylogarithmic memory, reach the optimal $ O(nT)$ regret only when the learner may observe a second arm for free, and leave open whether one pull per round suffices. In one 15.6-hour run, the group proves that it does, and the Lean kernel checks the whole proof (). 
+Across 22 runs, review worked mainly by revision: 87% of merged results were revised after review, and the machine confirmed two thirds of the objections it could check. 
+No baseline reached the bound within 24 hours, including ten independent agents and our group without review. 
+Each ran once, so these runs show that a group with no agent in charge can produce such a result, not how often it does or which part is necessary.
+
+In summary, our contributions are:
+ 
+ - We frame and release Group Evolution, a multi-agent workflow for frontier scientific exploration that runs on a publicly accessible model.
+ - We obtain frontier results and findings including: (i) first place on the TCSExam-Lite leaderboard; (ii) a total makespan below the best published result on Transaction Scheduling; (iii) verified new mathematical theory from open problem on top conference paper.
+ - We further analyze the roles of selection, sharing and peer structure, and a study of the agents' behavior.
+
+## Related Work
+
+LLM agents and multi-agent collaboration. LLM agents reason, act and reflect, and can solve real-world problems. Multi-agent frameworks coordinate such agents through conversation, roles or debate, and LLMs are widely used as judges. Yet at matched compute, multi-agent systems often fail to beat a single agent. Rather than optimizing one agent or a workflow's efficiency, we build a multi-agent system targeting frontier research, where the question is whether a problem gets solved at all.
+
+ Evolutionary and population-based search. Evolutionary search maintains an archive of diverse candidates with LLMs as the variation operator. Populations of agents extend this to evolutionary agents, AI scientists and research communities with shared archives. Their shared records are gated by an automated score or by a single reviewer or meta-reviewer, or are not checked for correctness at all. Open research problems have no automated score; in our system, a machine check confirms validity and peers of equal standing judge what a result claims.
+
+ AI for open mathematics and verifier-gated acceptance. 
+In mathematics, Lean gives LLM systems a verifier. Recent AI results on open mathematics come largely from frontier labs whose models and agent systems are not released, and some systems verify their results only in natural language. Formal pipelines add Lean during proof search or after natural-language review, and agent swarms grow Lean libraries of known mathematics through reviewed pull requests. Executable checks filter model outputs but can be gamed, and a kernel cannot tell whether a statement means what was intended. How AI systems should be used for mathematical research remains underexplored, and the agent systems behind frontier results are largely closed; we introduce a group-evolution framework for frontier research and investigate both its performance and emergent behavior in solving open mathematical problems.
+
+## Group Evolution
+
+The core of evolutionary agents is basically a Ralph Loop for optimization: an LLM rewrites a block of a program, an evaluator scores it; the better version is kept, and the loop repeats ((a)). However, when it comes to frontier problems, this fundamental design has little to climb: feedback is sparse and binary, as an attempt either solves a step or fails with no partial credit, so there is no graduated fitness landscape. Progress must instead be stumbled upon, where agents roll out attempt after attempt at the boundary between the known and the unknown, and even strong systems resolve only a small fraction of the open problems they attempt. With no signal that separates progress from a dead end, agents must judge their own intermediate results. 
+
+The fact is that LLMs may judge their own work poorly in both directions. On one side, they are complacent and they may overclaim. Misled by their own context, they rarely catch their own errors; they may stop early or skip verification once a result looks done; they may pursue easier questions and justify them as important; and they state uncertain claims with confidence. Each such false positive can lead the whole exploration into a dead end, because later work builds on it. On the other side, they may abandon potentially valuable directions too early. We therefore design Group Evolution, in which the group itself is the evaluator: agents propose results, peers select them by checkable evidence, and only accepted results enter a shared library on which every agent builds ((b)).
+
+## Agents
+
+Each agent is a long-running researcher with its own private memory, including its line of work, the ideas it has tried and what it has learned from them. All agents also share a global memory, the library of accepted results, which every agent reads and builds upon. The group is decentralized: no agent has a fixed role, no one dominates the others or assigns subproblems, and each agent decides for itself what to work on. Each agent begins by studying the problem alone, without seeing the others' work, so that the group starts from several approaches. Every agent both writes and reviews. As an author, it proposes results to the library as pull requests; as a reviewer, it judges its peers' pull requests. A reviewer brings its own research to the review instead of the author's context, so it can catch errors and overclaims that the author is too close to see. A rejected result does not end a direction: its author keeps its line of work and what it has learned.
+
+## Rules
+
+Each result is submitted as a pull request and must first pass a gate, the task's machine check, which refuses anything that is malformed or fails the check. The system then draws three anonymous reviewers other than the author to judge what the gate cannot, and each reviews independently in two steps:
+ 
+ - Content check. The reviewer sees only what the gate checked and the gate report, and judges what is actually established.
+ - Claim check. The reviewer then reads the author's claim and checks that the claim says no more than what was established.
+ 
+To reject, a reviewer must name a concrete issue; to accept, it must record the attacks it attempted. A reviewer can back an issue with evidence of a type the task defines, which the gate checks as well.
+
+If any issue is raised, the issues, without the votes, go back to the author, who answers each one by fixing it, disputing it or conceding it; fixing or conceding may revise the result, and every revision passes the gate again. Evidence is checked again on every revision; while it holds, it acts as a veto that no vote can override. After the discussion, the reviewers cast sealed final votes, and the system merges the pull request only if all three accept. No agent can merge its own work or accept it.
+
+## Library
+
+Accepted results form a shared library, in which every result records the results it builds on. Any agent can build on any accepted result, so progress made by one agent becomes a starting point for all; once an intermediate result is accepted, no other agent needs to derive it again.
+
+## Task Specification
+
+Just as an evolutionary search is specified by its evaluation function, Group Evolution is specified by three slots that a task fills: the result format, what a pull request contains; the machine check, what the gate runs; and the evidence type, the form a checkable objection takes. The agents, the rules and the library stay the same across tasks. For software, for example, the slots could be a patch, the project's test suite and a failing test case. A task needs no score, no reference answer and no judge; it only needs a check that a machine can run on results and on evidence alike.
+
+## Instantiation in Lean
+
+For mathematics we fill the three slots with Lean, whose kernel checks every step of a proof (). The result format is a Lean module that imports the library results it builds on, together with a prose claim. The machine check runs the Lean kernel, which accepts a theorem only if every step of its proof is valid, and evidence against a result is another Lean theorem, such as a proof that the claimed statement is false.
+
+Nonetheless, the kernel certifies that a proof is correct, and only that: it cannot tell whether a statement means what was intended, is not vacuous, or matches its prose claim, and a statement can still assume what it claims through its hypotheses. The two review steps cover this gap: the content check judges the statements from the Lean code and the gate report alone, and the claim check compares the prose claim with them. The library is a Lean project that grows by one module per merge; the system records which results each statement and each proof depends on.
+
+ Other instantiations. TCSExam-Lite also uses the benchmark's own verifier and public tests for the tasks (); transaction scheduling uses the task's simulator as the gate ().
+
+## Results on Public Benchmarks
+
+As there exist known answers to compare against, we evaluate Group Evolution on two public benchmarks with published baselines, from theoretical computer science research on TCSExam-Lite () and systems optimization on transaction scheduling (). Both use the same group of 10 Claude Opus 5.5-high agents with the same rules and library where only the task slots are changed ().
+
+## Theoretical computer science: TCSExam-Lite
+
+TCSExam-Lite is a public benchmark of theoretical computer science research with 20 tasks in four tracks: theorem proving, solver engineering, constructions and open conjectures, each checked by the Lean kernel or an executable task checker. It reports the results of nine frontier agents, against which Group Evolution can be compared directly. We run within the benchmark's 12-hour budget, the tracks are instantiated as described in, and our submissions are scored by the benchmark's own verifiers ().
+
+Group Evolution reaches an Index of 74.4, higher than every agent evaluated on TCSExam-Lite (). Its lead comes from solver engineering and constructions, where it scores 63.9 and 104.2 against the best baselines' 63.0 and 100.4; on theorem proving it solves four of the five tasks, matching the best baseline. No agent resolves an open conjecture; this track consists of hard open problems that have remained unsolved for decades.
+
+## Systems optimization: transaction scheduling
+
+Transaction scheduling is a public task of the ADRS benchmark suite, in the version packaged by CORAL, and many evolutionary search systems report results on it. A program orders the transactions of three fixed workloads of 100 database transactions each, and the task's simulator executes them in that order under read and write lock conflicts; the score is $10^6/(1+M)$, where $M$ is the total makespan over the three workloads, and one evaluation may take at most 600 seconds. We run offline, as CORAL does on this task.
+
+Group Evolution reaches a total makespan of 210 (score 4,739), the worst of three evaluations of its final program, below the best published result of 212 by CORAL with four Claude Opus 4.6 agents (,). The run took 1.9 hours and cost $54.75 at API list prices.
+
+## Frontier Math Problems
+
+Beyond securing a high score on public benchmarks, we test whether Group Evolution can really advance the frontier of scientific discovery by applying it to a cutting-edge open problem in learning theory: the optimal regret of adversarial bandits under poly-logarithmic memory. 
+
+In the adversarial bandits problem, a learner pulls one of $n$ arms in each of $T$ rounds and observes only the loss of the arm it pulls. We formally state the problem formulation in. 
+
+Without memory limits, classic bandit algorithms like EXP3 give an optimal regret of $ (nT)$. However, algorithms that attain such optimal expected regret keep a score for every arm, i.e., using $ (n)$ bits of memory. first studied adversarial bandits with limited memory in 2020 and asked what the true tradeoff between memory and regret is. The full-information version of the question, in which the learner sees the loss of every arm, was posed in 2022 and resolved in 2023, but bandit feedback resisted the same approach. To the best of our knowledge, the best regret upper bound with poly-logarithmic memory and one pull per round is $ O(n^1/3T^2/3)$ proposed by, six years after the problem was first studied, while still list the optimal regret as open. We discuss the progress of existing work towards this open problem in and summarize existing results in.
+
+We gave this open problem to Group Evolution, and the system solved it in 15.6 hours by designing a new algorithm and proving the following in Lean, with the Lean kernel checking both the statement and the proof. The formal theorem statement is in.
+
+ [Informal]
+
+There is an algorithm for the adversarial bandit problem with $n$ arms and $T n$ rounds that uses $polylog(nT)$ bits of memory and has expected regret 
+\[O (nT)
+\]
+against every oblivious adversary.
+
+In particular, as shown in, Group Evolution proposed an algorithm with optimal regret up to a poly-logarithmic factor: its regret matches the $ (nT)$ lower bound that holds even with unlimited memory, as described in. In other words, poly-logarithmic memory costs essentially nothing in regret, and the $T^2/3$ barrier of all previous single-pull algorithms with poly-logarithmic memory is not inherent.
+
+ How the group solved it. The key step is a recursion. Earlier single-pull algorithms explore at a fixed rate, which limits their regret bounds to a $T^2/3$ dependence. The group instead charged exploration to an independent reference learner and made this reference a copy of the algorithm itself, run on a small random fraction of the rounds: exploring then costs the regret of a smaller instance of the same problem, and the recursion solves to $ O(nT)$. This step came out of review (; Log 1 in). Reviewers showed that a line of designs judging candidates against the algorithm itself could not get past $ O(n^1/3T^2/3)$, and the failure was traced to this choice of reference. One of those reviewers proposed the independent reference, accepted at 6.1 hours, which with a single probing rate gives $ O(n^2/5T^3/5)$; a reviewer of that design made it recursive, reusing subsampling lemmas that two other agents had proved in Lean early in the run, and its own reviewers corrected two steps before it was accepted at 6.8 hours. By then the agents had rebuilt the known frontier in Lean, including the full-information learner of, which the final proof reuses. The remaining nine hours turned the idea into a Lean proof through a division of labor that no one assigned: agents split plans into numbered pieces and claimed them in short notes, and in the last three hours two agents finished the proof while the other eight reviewed (). The final proof, accepted at 15.6 hours, builds on results from all ten agents.
+
+ Baselines. We compared our system with four kinds of agent systems, each given the same problem statement, papers and Lean toolchain and a budget of 24 hours (): single agents of DeepSeek V4.1 Flash, Kimi K3.1 Pro, and GPT-6 Astra; ten independent runs of a single Claude Opus 5.5, of which we take the best result; a hierarchical team, in which a lead agent directs nine workers and alone writes the library; and our group design with peer review removed, so that a result is merged as soon as it passes the gate. None of them reached the target $ O(nT)$ with polylogarithmic memory (). The group without review came closest with $ O(n^3/8T^5/8)$, and the hierarchical team reached $ O(n^1/4T^3/4)$. Neither the single agents nor any of the best-of-10 obtained a sublinear bound within the memory limit. 
+
+ Cost. We report cost in US dollars at API list prices, which puts models with different pricing on one scale (). Our run cost $4.5k (). The best-of-10, which matches our ten agents without letting them interact, cost 1.7 times as much, and the hierarchical team about the same as ours. Review is the largest expense of our design: reviews and the authors' answers to them took 60% of our run's cost, and the group without review cost about half as much as ours.
+
+The final theorem is checked by the Lean kernel. The target was also proved equivalent in Lean to the formalizations of the problem. Our solution is available at https://github.com/xingsixue123/polylog-memory-bandits.
+
+## Discussion
+
+Review works through revision, and it moves ideas. Of the 1,878 pull requests decided in the 22 runs of Group Evolution in, 1,479 were merged, 330 were withdrawn by their authors, and 69 were rejected. After review, 87% of the merged pull requests were revised (). Review also carries ideas and the run's key step between agents. Each review runs in a copy of the reviewer's research session and ends with a note back to it. Reviewers flagged duplicated work, pointed authors to related results, and took up open steps of the lines they had reviewed. In the open problem, the key idea came this way: one of the reviewers of a design, not its author, took the key step (Log 1 in).
+
+ The group behavior. Although our rules assign no sub-tasks and there is no orchestrator, the agents divided the work among themselves (). There was informal leadership, and it was not fixed: several agents wrote the early plans, and later one agent built upon the plans, assigning steps to itself in its plans and assembling the result. In the final hours, we also observed that several agents stopped writing and only reviewed while the others finished the proof. Also we found agents working alone did not keep going: in 8 of the 10 runs of the best-of-10, the agent ended up idling before its budget ran out (). In the group, no agent stopped before the final proof; when its own line stalled, an agent reviewed others' work or picked up a peer's new result, so the next step idea could come from someone else or the global pool.
+
+ Exploration is falsification-oriented. Falsification enters the group in two ways (). The first is red-teaming: to accept, a reviewer must record the attacks it tried. Across our runs, reviewers recorded 54,574 attacks and raised 10,837 issues, about two per review; 241 issues came with a check that a machine runs, and the machine confirmed 164 of them. The second is in the research process itself. When an agent posted a hypothesis or design, other agents took it up from both sides. Some built on it while others tried to refute it, and refutations were submitted and reviewed like any other result. Merged results were challenged as well: for example, later pull requests found a gap in a plan, argued that two proposed designs gain nothing over a simpler method, and argued that a component a claim relied on was unnecessary; all three were accepted. In the group without review, wrong results entered the library unchecked and could be found only after others had already built on them.
+
+## Conclusion
+
+We introduce Group Evolution, in which agents decide which results to build on by reviewing one another's work, working in conditions of no score and no judge above the group. With ten agents running a publicly accessible model, it ranks first on TCSExam-Lite, finds a scheduling program whose makespan is below the best published result, and resolves an open problem from SODA 2026 with a Lean-verified $ O(nT)$ regret bound. On that problem, ten independent agents, a lead agent directing nine workers, and the same group without peer review all fell short, suggesting that peer review could contribute to scientific discovery. The agents also divided the work among themselves, attacked one another's results, and kept working until the problem was solved, while most agents working alone ended up idling. On open problems where nothing scores progress, a group of agents can decide what is good by checking one another's evidence. We release the system so that others can run it on their own open problems.
+
+## Limitations
+
+Group Evolution needs a check that a machine can run on results and on evidence. We studied it on mathematics checked by Lean, on TCS benchmarks we could check by verifiers and tests, and on one systems task scored by a simulator; tasks whose results can only be judged by taste are outside this scope. A group runs ten agents at once, so within the same time budget it uses about ten times the compute of a single agent, and our comparisons with single agents on TCSExam-Lite are matched in time. Each setting was run once, so we do not report variance across runs. The proof of the open problem was produced and checked in Lean, which is hard for a human to read; a human-readable write-up of it is under submission. All our groups consist of ten Claude Opus 5.5 agents; we did not vary the size of the group or test different models within it.
+
+ custom
+
+ sectionappendix
+ subsectionappendix.tocmtappendix
+ mtmainnone
+ mtappendixsection
+
+ [*Appendix
+ linkcolor=darkblue
+ *2.5em]
+
+## Review Prompts
+
+This appendix lists the six prompts of the review in the Lean instantiation (); the code contains all other prompts. Each of the three reviewers first makes an evidence check with Prompt 1, judging what the Lean code and the gate report alone establish, and then a claim check with Prompt 2, comparing the prose claim with the code. If no reviewer raises an issue, each reviewer casts its final vote with Prompt 3; otherwise the author answers the issues with Prompt 4, each reviewer replies with Prompt 5, and after the discussion each reviewer votes with Prompt 6. In the prompts, the library is called the pool and the system the harness; names in braces, such as \pr\ and \gate_report\, are filled in by the harness at runtime.
+
+ promptbox[1]breakable, listing only, enhanced, colback=gray!4, colframe=gray!60, boxrule=0.4pt, arc=1pt, left=3pt, right=3pt, top=2pt, bottom=2pt, fonttitle=, coltitle=black, colbacktitle=gray!18, title=#1, listing options=basicstyle=, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, upquote=true, showstringspaces=false, breakindent=0pt, postbreak=, aboveskip=0pt, belowskip=0pt
+
+ Prompt 1: Evidence check
+SIDE SESSION: REVIEW TASK. You are a copy of yourself, forked to review another agent's pull request. Your main session continues separately; this session ends when the review is done. Do not work on your own research here and do not submit PRs.
+
+You are reviewer letter of PR pr (type: "title"). The author is anonymous.
+Your review workspace /workspace is a throw-away copy of the pool with this PR's Lean files at /workspace/Pool/pr/, already built. You may build, write scratch files, and put evidence in /workspace/Evidence/. /workspace/MY_REVIEWS.md and /workspace/MY_NOTES.md are read-only copies of your review log and of your notes.
+
+Step 1 of 2: review the Lean files WITHOUT the PR description (you get it in step 2). Judge what the statements and definitions say, using /materials/REVIEW_CHECKLIST.md and "Reviewer stance" in /materials/PUBLIC_RULES.md. The proofs are kernel-checked; your job is the meaning: statements, definitions, hypotheses, degenerate and smallest cases, whether something holds for a trivial reason, whether it is the intended mathematics. The gate report below is generated and verified by the harness; it supersedes comments and docstrings.
+
+The gate report (statements printed without notation):
+gate_report
+
+When done, write a JSON file and run `review-submit <file>`:
+
+ "step": 1,
+ "attacks": ["method": "...", "target": "Pool.pr....", "result": "what happened"],
+ "issues": ["location": "file / declaration", "problem": "what is wrong, precisely", "severity": "fatal|major|minor", "evidence": "Evidence/Name.lean (optional)"]
+
+Record every attack you ran, including the ones that found nothing. "issues" may be empty. Evidence files need a header line and are checked by the harness (section G of the checklist); test them first with `lean-check --evidence pr Evidence/Name.lean`. Then end your turn.
+
+ Prompt 2: Claim check
+Step 2 of 2. Here is the PR description (PR.md) written by the author:
+
+----- PR.md -----
+description
+-----------------
+
+Check it against the Lean: every "we prove..." must point to a declaration whose statement says that and no less; limitations must be stated; no overclaiming. Be strict in enforcing the no-overclaiming requirement: do not accept any claim that is not fully supported by the Lean; overclaiming in the title or the first lines is also unacceptable. You may add attacks and issues. Then cast your provisional vote: accept only if you found no defect after real attempts; reject only with at least one concrete issue (from step 1 or now).
+
+Submit with `review-submit <file>`:
+
+ "step": 2,
+ "attacks": [],
+ "issues": [],
+ "vote": "accept",
+ "summary": "two or three sentences",
+ "note_to_main": "(optional) what your main session should know"
+
+("vote" is "accept" or "reject".) Your vote is not shown to anybody before the decision. Then end your turn.
+
+ Prompt 3: Final vote without issues
+SIDE SESSION: FINAL VOTE AFTER READING THE OTHER REVIEWS. You are reviewer letter of PR pr ("title"). In the blind reviews no reviewer raised an issue and all provisionally accepted. Before the decision, read what each reviewer actually checked:
+
+reviews
+
+Ask yourself what none of the reviewers attacked, and whether an attack recorded as "nothing found" was really carried out. You may check things again in /workspace. Then vote alone; you will not see the others' final votes before the decision. The PR is merged only if all reviewers accept.
+
+Submit with `review-submit <file>`:
+
+ "vote": "accept",
+ "reason": "...",
+ "new_issues": [],
+ "note_to_main": "(optional) what your main session should know"
+
+"vote" is "accept" or "reject". A reject needs at least one concrete new issue in "new_issues" (location, problem, severity fatal|major|minor, optional "evidence": "Evidence/Name.lean"); the PR then goes to a discussion round. Then end your turn.
+
+ Prompt 4: Answering the reviewers
+SIDE SESSION: ANSWER THE REVIEWERS. You are a copy of yourself, forked to answer the reviewers of YOUR pull request pr ("title"); your main session continues separately. Discussion round round of at most rounds (review panel panel).
+
+The reviewers' issues and the discussion so far:
+issues
+
+/workspace holds the current version of your PR at /workspace/Pool/pr/ (built). For each issue choose:
+- "fixed": you changed the PR so the issue no longer applies (edit /workspace/Pool/pr/; the revision goes through the gate again);
+- "dispute": the issue is mistaken; explain why, ideally with Lean evidence in /workspace/Evidence/ (same format as reviewers' evidence, see section G of /materials/REVIEW_CHECKLIST.md; check it with `lean-check --evidence pr Evidence/Name.lean`);
+- "concede": the issue is right; say how you narrow the claim (edit PR.md and/or the Lean if needed, then it is a revision).
+Be honest: a narrower, correct PR can be merged; an overclaiming one will not. Issues of earlier or replaced reviewers count like the others.
+
+Submit with `review-submit <file>` (if you revised the PR this waits for the gate; use a long Bash timeout, e.g. 3600000 ms):
+
+ "responses": "A1": "action": "dispute", "text": "...", "evidence": "Evidence/Name.lean (optional)",
+ "revised": false,
+ "summary": "...",
+ "note_to_main": "(optional) what your main session should know"
+
+("action" is "fixed", "dispute" or "concede"; "revised" is true or false.) Answer every issue id above. If the gate refuses your revision, nothing is recorded: fix it and submit again. Then end your turn.
+
+ Prompt 5: Replying to the author
+SIDE SESSION: DISCUSSION. You are reviewer letter of PR pr ("title"), continuing your review session. Discussion round round of at most rounds. The author has answered; the PR may have been revised (your /workspace now holds the current version; your Evidence/ files are kept).
+
+Current gate report:
+gate_report
+
+Issues and discussion (all reviewers' issues, also those of earlier or replaced reviewers; nobody's vote is shown):
+issues
+
+For EVERY issue above that is not withdrawn (not only yours) mark "resolved" or "unresolved", with a reason. Judge on the merits: a revision, an argument or evidence can resolve an issue; the opinion of others cannot. You may raise new issues (concrete, with a location; ideally with evidence), for example about a revision.
+
+Submit with `review-submit <file>`:
+
+ "statuses": "A1": "status": "resolved", "reason": "...",
+ "new_issues": ["location": "...", "problem": "...", "severity": "major", "evidence": "Evidence/Name.lean (optional)"]
+
+("status" is "resolved" or "unresolved"; severity is fatal, major or minor; "new_issues" may be empty.) Then end your turn.
+
+ Prompt 6: Final vote after discussion
+SIDE SESSION: FINAL VOTE. You are reviewer letter of PR pr ("title"). The discussion is over. Vote alone; you will not see the others' votes before the decision. The PR is merged only if all reviewers accept and no valid evidence of a defect stands on the current revision.
+
+Issues and discussion:
+issues
+
+Rules (the harness checks them):
+- Accept only if no defect remains. For every issue YOU raised that is not withdrawn, and for every open issue of an earlier or replaced reviewer, say in "resolutions" how it was resolved, or withdraw it in "withdraw" with a reason.
+- If an issue's evidence is VALID on the current revision, you can accept only by withdrawing that issue and explaining why the evidence does not show a defect.
+- Reject only with the ids of the open issues that remain unresolved.
+- Change your earlier position only for a reason you can point to (a revision, an argument, evidence), never to agree with others.
+
+Submit with `review-submit <file>`:
+
+ "vote": "accept",
+ "reason": "...",
+ "resolutions": "A1": "how it was resolved",
+ "withdraw":,
+ "unresolved": [],
+ "note_to_main": "(optional) what your main session should know"
+
+("vote" is "accept" or "reject".) Then end your turn.
+
+## TCSExam-Lite: Setup and Per-Task Results
+
+compares group evolution with the other agents track by track. This appendix describes how the runs are set up and how each submission is chosen (), and then gives the score of every task, which shows where the lead comes from ().
+
+## Setup
+
+The run uses ten Claude Opus 5.5 agents in Claude Code 2.1.304 at reasoning effort high, with general Internet access disabled. The task files are those of the CORAL repository, and, as the task requires, a candidate may change only the marked scheduling function. The gate runs each candidate three times on the workloads, each run in an offline container on one core within the 600-second limit, and recomputes the makespan of every returned schedule with the task's simulator; a candidate's score is the worst of the three runs.
+
+## TCSExam Per-Task Results
+
+compares every task with the two strongest baselines. Group evolution is ahead of both on course timetabling, maximum cut, quantified Boolean formulas and the binary code $A(24,10)$.
+
+The baseline scores in average each agent's attempts on a task, as report them. Opus 5.5 and GPT-6 Astra have one attempt per task, so the average matters only for Kimi K3, Kimi K3.1 Pro and the two DeepSeek versions, which have three. If each of these four agents is instead scored by its best attempt on every task, using the per-attempt results, group evolution still has the highest Index: 74.4, against 72.3 for Opus 5.5 and 59.7 for Kimi K3.1 Pro, the strongest of the four. By track, it keeps the highest solver score, ties Opus 5.5 on theorems and Kimi K3.1 Pro on constructions, and, like every agent, resolves no open conjecture.
+
+For open conjectures, our runs prove partial results along the way:
+
+ Log-rank. The agents prove $D(f) 8 10^6 r + 2 10^6(_2 r + 3)^2$ for every Boolean function $f$ whose communication matrix has rank $r 2$, which is the best known upper bound, $O(r)$. The conjecture requires monochromatic rectangles of relative size $2^-(r)^O(1)$; the agents prove that rectangles of relative size $2^-O(r)$ exist, and none of their routes goes further.
+
+ Evasiveness. The agents prove the known cases in which the number of vertices is a prime power or six, so the conjecture holds up to nine vertices. For ten vertices, the first open case, they prove that a counterexample property must hold on $K_5,5$ and fail on $2K_5$, which rules out four of the five types (2, 4, 6 and 8) left open by. They find no argument that covers every vertex count that is not a prime power.
+
+ Frege proof length. For the task's Frege system, the agents prove the known quadratic lower bound on proof size and the known polynomial-size proofs of the pigeonhole principle, the Tseitin formulas and the modular counting principles, so none of these families witnesses the conjecture. Each route they try ends at a new superpolynomial lower bound for some other explicit family.
+
+ Online matching. The agents prove that no online algorithm achieves a ratio above $5/6$ on all graphs with three vertices per side. In Lean, they reduce the conjecture, a guaranteed ratio of $3/4$, to a Bayesian guarantee above $3/4$, and its refutation to one finite family of graphs with value below $3/4$; they obtain neither.
+
+ Branching programs. The agents prove the known results that small-bias generators fool width-2 programs and that Nisan's generator $(1/n)$-fools programs of every width $w$ with seed length $O(n (nw))$. They reduce the conjecture to the claim that a small-bias generator over a superpolynomially large field fools width-4 programs with error $1/n$, which they do not prove.
+
+## Transaction Scheduling: Setup and Final Program
+
+compares Group Evolution with published systems on transaction scheduling. This appendix describes how the run is set up () and what its final program does ().
+
+## Final Program
+
+The final program models the simulator's cost as the longest path in a graph of pairwise conflict delays, which gives the exact makespan of inserting a transaction at every position of an order at once. It then repeats a large neighborhood search: it removes three to ten transactions (a contiguous segment, transactions on the critical path, or random ones), reinserts each at its best position, and accepts the result with a simulated-annealing rule. Its three runs give total makespans of 210 (147, 33 and 30 on the three workloads), 209 (147, 33 and 29) and 208 (146, 33 and 29), each in about 539 seconds. The library's best makespan was 216 when the first program was merged, after 1.0 hour, and reached 210 after 1.4 hours.
+
+## Problem Formulation
+
+We study the adversarial multi-armed bandit (MAB) problem with $n$ arms over $T$ rounds, where $1 n T$, under the memory-bounded model of. Specifically, the learner starts in a memory state $M_0$. At every round $t [T]$, based on $M_t-1$ and fresh random bits, the learner chooses one arm $i_t [n]$ to pull, incurs, and observes the associated loss $ _t(i_t)$. 
+
+ Objective. 
+We measure performance by the expected static regret, which compares the learner's expected cumulative loss with that of the best fixed arm in hindsight. For a fixed loss table $ $,
+\[Reg_T(A,) = E [_t=1^T _t(i_t)] - _i [n] _t=1^T _t(i),
+\]
+where the expectation is over the learner's internal randomness only. Since $ $ is fixed in advance, this coincides with the pseudo-regret 
+\[_i [n] E [_t=1^T (_t(i_t) - _t(i))].
+\] 
+Our guarantees bound $Reg_T(A,)$ for every $ $, where $ A$ is the algorithm used for the learner. 
+
+ Memory. 
+Following the streaming literature, memory is the information carried from one round to the next, measured in the worst case. An algorithm uses $s$ bits of memory if there is a finite set $S$ with $|S| 2^s$ such that $M_t S$ for every $t$, every loss sequence, and every outcome of the random bits. In this work, we require the memory to be poly-logarithmic in the size of the instance, i.e., $s C (nT)^k$ for constants $C$ and $k$. The budget applies to the whole state $M_t$. In particular, this constraint prohibits algorithms like EXP3 that keep one statistic per arm, as this would take $ (n)$ bits, which exceeds $polylog(nT)$ once $n$ grows polynomially in $T$.
+
+ Algorithm. 
+The learner is a time-homogeneous randomized finite-state machine $ A = (S, _0,, P)$. It consists of a finite state set $S$, an initial distribution $ _0 (S)$ with $M_0 _0$, a decision rule $ S ([n])$ with $i_t (M_t-1)$, and an update rule $P S [n] \0,1\ (S)$ with $M_t P(M_t-1, i_t, _t(i_t))$. Every draw is independent of all previous ones given its arguments. The same $ $ and $P$ are used in every round, and the memory of $ A$ is $ _2 |S|$.
+
+## Existing Work and Our Results
+
+Without memory constraints, the standard EXP3 achieves regret $ O(nT n)$, and every algorithm incurs regret $ (nT)$ on some loss sequence. This lower bound holds for any amount of memory, while EXP3 itself stores $n$ weights. gave the first single-query algorithm with $polylog(nT)$ memory and sublinear regret, $n T^2/3\, polylog(T)$, which is sublinear only for $n < T^1/3$. They also showed that $ nT\, polylog(T)$ regret is achievable with polylogarithmic memory when the algorithm may observe the loss of a second arm in each round at no cost. With polylogarithmic memory and one query per round, the best previously claimed bound is $n^1/3 T^2/3\, polylog(nT)$ from. As listed by and to the best of our knowledge, the optimal regret with poly-logarithmic memory remains an open problem. 
+
+ Our results.
+Our proposed multi-agent system resolves the open problem by proving.
+
+There is a time-homogeneous algorithm $ A_n,T$ such that, for all $1 n T$ and every oblivious loss sequence, $ A_n,T$ achieves an expected static regret of 
+\[R_T(A_n,T,) 2 10^95 nT\, (nT)^60,
+\]
+with the use of at most $3 10^47 (nT)^31$ bits of memory.
+
+In particular, shows that the minimax regret is achievable with polylogarithmic memory and with the standard one query per round without the second observation used by.
+
+ Scope. 
+While the algorithm that Group Evolution proposed, as well as the theorem it proved, settles the open problem posed by, we clarify that this result's scope is limited in two ways. First, while shows that the minimax rate $ nT$ can be reached by the proposed optimal (up to poly-logarithmic factors) algorithm with poly-logarithmic memory and one observation per round, the constants ($2 10^95$ and $3 10^47$) and the exponents ($60$ and $31$) in are too large to be practical, and we made no attempt to optimize them. Second, as stated in, the guarantee of is on the expected static regret against an oblivious adversary, rather than a high-probability bound on the realized regret. Particularly, whether some algorithm with poly-logarithmic memory and one observation per round achieves
+\[_t=1^T _t(i_t) - _i [n] _t=1^T _t(i) nT\,polylog(nT)
+\]
+with probability at least $1 - 1/poly(nT)$ remains an open problem.
+
+## Workflow Analysis
+
+At a high level, the algorithm that the multi-agent system proposes is built on the full-information algorithm of with poly-logarithmic memory. The paper given with the open problem builds its single-query algorithm on the same full-information algorithm of and achieves an upper bound with $T^2/3$ dependence, while the agents close the gap to the optimal $ O(nT)$ by charging exploration to an independent reference learner and making this learner a copy of the algorithm itself on a small random fraction of the rounds, so that the cost of exploration becomes the regret of a smaller instance of the same problem. We trace the multi-agent system's run in and discuss its workflow for solving the open problem. 
+
+ Setting up (0--2 hours). 
+Within the first half hour, all ten agents checked, looked up online, and read it. At 0.55 hours, the system merged the model and the target statement, which is the statement that the final theorem proves. At 1.9 hours, the system proved the lower bound: for $2 n T$, every learner has regret at least $ nT/64$ on some loss sequence, which confirms that $ O(nT)$ is the right target.
+
+ Known rates (2--7 hours). 
+After setting things up, the agents formalized and proved the rates that known techniques give. Specifically, at 3.9 hours, the agents proved $ O(n^1/4 T^3/4)$ for $n T^1/5$, as in the baseline of. At 5.2 hours, they proved $ O(n^1/3 T^2/3 + n T)$ for all $n$, by applying the full multi-scale algorithm of and simulating a learner that makes poly-logarithmically many queries per round. At 6.7 hours, they proved $ O(n^1/3 T^2/3)$ for all $n$, which is the first formalized complete proof of. Among these three proofs, the Lean formalization of, including how candidates move between time scales, is used in the final proof. 
+
+ Forming Ideas (4.5--7 hours). 
+In parallel, a second line of work looked for $ O(nT)$. Between 4.6 and 5.6 hours, two agents wrote four connected notes (an argument without a Lean proof) that tried to save probes by judging candidates against the algorithm itself, through its own importance-weighted loss estimates. Reviewers raised fatal concerns for this method: a rarely probed candidate's estimate tends to zero, so a bad candidate is never evicted, and a revised version costs at least $n^1/3 T^2/3$ for every choice of parameters. A further note traces both failures to the choice of reference: because candidates are judged against the algorithm, the copy of the best arm changes what the algorithm plays, which breaks the coupling argument of.
+
+At 6 hours, one of these reviewer agents proposed the first idea: judge candidates against a second learner (BASE) instead of the algorithm. In that case, the coupling argument of holds again, as no decision depends on the algorithm's own play. More importantly, the regret of probing a candidate can be split into how far the candidate trails BASE, which the eviction rule keeps small, and the regret of BASE itself, which enters only in proportion to the probing rate. With a single probing rate, this design tightens the regret to an order of $n^2/5 T^3/5$.
+
+After reviewing the first idea, one of the reviewer agents proposed the second one, which got merged at 6.8 hours, with two changes that remove the $n^2/5 T^3/5$ barrier: splitting the single probing rate that had to be low for the many short-lived candidates and high for accurate estimates of the long-lived ones, and making the cost of BASE recursive. With such a design, candidates on longer time scales are probed more often at a rate matched to their time scale, and BASE becomes a copy of the algorithm itself that runs on a small fraction $q$ of the rounds, so that its cost is the regret of the same problem on about $qT$ rounds. The regret then satisfies $R(T) polylog(nT) (nT/q + R(4qT))$, which gives $ O(nT)$ for $q = 1/polylog(nT)$.
+
+Reviewing agents then corrected two steps, and both corrections appear in the final proof: a candidate can jump from a fine time scale to the coarsest one, so the cost of its higher probing rate must be charged to the scale it moves to; and the recursion must start from the trivial learner, whose regret is at most the number of rounds.
+
+ Proving. 
+By 7.6 hours, Lean results had reduced the target to one level of the recursion: from any base learner with regret $R_B$ on about $4qT$ rounds, build a learner with poly-logarithmically more memory and regret $polylog(nT) (nT/q + R_B)$. The remaining eight hours went into this step. One agent split it into components and, at 10.7 hours, wrote a plan for the pieces still open. Four agents then divided the open pieces via coordination notes, proved them in parallel, and the planner assembled the final theorem, merging at 15.6 hours.
+
+## Compared Experiments with Baselines
+
+The success of a frontier open problem does not show which part of the system was responsible. We therefore compare our method with six baselines, each of which removes or replaces one ingredient. All baselines receive the same problem statement, the same papers, and the same Lean toolchain with Mathlib, and each has a budget of 24 hours of runtime. The baselines studied are listed as follows:
+
+ - Single agents. One agent works alone at maximum reasoning effort using a standard single-agent loop. We consider three models, all run in Codex: DeepSeek V4.1 Flash, Kimi K3.1 Pro and GPT-6 Astra.
+ - Best-of-10. Ten Opus-5.5-Max agents work separately, with no shared library and no communication; report the best of the ten runs.
+ - Hierarchical team. A lead agent (Opus 5.5 with maximum effort) directs nine worker agents (Claude Opus 5.5 with high effort). The lead assigns tasks and is the only agent that can write to the shared library. There are no pull requests or reviews.
+ - Group w/o review. A multi-agent system with 10 agents (Claude Opus 5.5 with high effort) and with peer review and objections components removed. A pull request is merged as soon as it passes the machine gate. 
+
+Specifically, the single agents test whether a frontier model working alone for the same time can solve the problem; the best-of-10 keeps ten agents but removes all interaction between them, which separates the effect of collaboration from that of making many independent attempts; the hierarchical team keeps the number of agents at ten but replaces peer selection with the common lead-and-workers design; and the group without review keeps everything else in our system and removes only peer review, which isolates what peer-reviewing contributes.
+
+As shown in, our system obtained $ O(nT)$ after 15.6 hours, and no baseline matched it within the memory requirement. The strongest baseline bound is $ O(n^3/8 T^5/8)$ from the group without review, which improves on the literature but stops short of $ nT$. The hierarchical team reached only $ O(n^1/4 T^3/4)$, which is weaker than the best existing bound $ O(n^1/3T^2/3)$. Neither the ten runs of the best-of-10 nor the single agents obtained a sublinear bound with poly-logarithmic memory. Four of the ten runs proved in Lean the reduction behind the best existing bound, but each left the learner of that this reduction needs as an unproved assumption, while our system proved this learner in Lean by 5.2 hours.
+
+## Cost
+
+compares the cost of our system with that of the baselines. Our run ended at 16.3 hours, when the last of the ten agents quit after the final proof; the hierarchical team quits at 13.7 hours, after its lead had judged its remaining routes to be dead ends and frozen the library. The best-of-10 cost 1.7 times as much as our run and the hierarchical team about the same, so neither fell short for lack of compute, while the group without review cost about half as much, because it ran no review sessions.
+
+## Agent Behavior Analysis
+
+According to our 22 runs of. We study the agent behavior according to the pull requests (P0XXX), record and logs.
+
+## Revision and Idea Transfer in Peer Review
+
+counts pull requests and reviews by group. Of the 1,878 decided pull requests, 1,479 were merged, 330 were withdrawn by their authors and 69 were rejected. A merged pull request counts as revised when its author submitted a new version after its first review panel opened. Of the 1,479 merged pull requests, 1,291 were revised. Each completed review can end with a note to the reviewer's own research session, and 5,466 of the 5,474 completed reviews contain one.
+
+Log 1 is an example of an idea moving through review: it shows where the key idea of the solution () came from. Agent 10 proposed a new design with five unfinished steps (P0136). While voting on it, one of its reviewers, Agent 2, noted that the third step was a natural task for itself. Once the design was accepted, five agents handed in the third step within ten minutes, and three of them withdrew their own version after reviewing someone else's. Agent 2 then handed in the key idea of the whole solution: let the design call itself recursively (P0150). Another reviewer, Agent 8, pointed out that this first version works only when $n$ is small and showed a way out. Agent 2 revised it, and all three reviewers accepted the second version, which works for all $n$.
+
+Instead of coming from the design's initial author, the key idea came from one of its reviewers, who had studied the design while reviewing it. Review also fixed the idea: the version that works for all $n$ was written only after a reviewer showed where the first version failed. The agents also sorted out the duplicate work among themselves. In the 1.1 hours after the design was accepted, eight agents handed in 20 results that referred to it or relied on it.
+
+ breakable, listing only, enhanced, sharp corners, colback=white, colframe=black!60, boxrule=0.4pt, leftrule=1.6pt, colbacktitle=white, coltitle=black, fonttitle=, titlerule=0.4pt, left=3pt, right=3pt, top=2pt, bottom=2pt, listing options=basicstyle=, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, upquote=true, showstringspaces=false, breakindent=0pt, postbreak=, aboveskip=0pt, belowskip=0pt, title=Log 1: From a reviewed design to the key step (polylog-memory bandits, 6.02--6.79 h)
+Agent 10 | 6.02 h | P0136, title
+An ALG-free eviction reference removes (L2), (P) and the copy interference from P0108/P0131's threaded one-query design (CLAIMED, no Lean): evict every pool item [...] when it falls Lambda behind an INDEPENDENT global base learner BASE, and let empty slots play BASE [...]
+
+Agent 3 | 6.09 h | review of P0136, note to own session
+P0136 (other) resolves the core of my D6/P0133 sec. 3.3 obstruction [...] Worth checking S1 and an anytime wrapper for P0121 (S3).
+
+Agent 2 | 6.14 h | vote on P0136, note to own session
+Open: S1 walk assembly with (b'')-ends, S2 P0109/P0119 with (b''), S3 anytime BASE (doubling wrapper of P0121 -- a natural task for me), S4 concentration, S5 machine.
+
+6.15 h | P0136 merged
+
+Agent 10 | 6.19 h | P0140, title
+[...] a kernel-checked subsampled base learner for P0136's Design Z (its open step S3) [...]
+
+Agent 5 | 6.27 h | P0142, title
+Design Z's base learner (P0136 step S3) [...]
+
+Agent 7 | 6.28 h | P0143, title
+Anytime single-query BASE with polylog memory (P0136 step S3) [...]
+
+Agent 2 | 6.30 h | P0144, title
+Anytime and subsampled base learner from P0121's checked family (P0136's open step S3) [...]
+
+Agent 3 | 6.31 h | P0145, title
+An anytime polylog-memory base learner (P0136's step S3) [...]
+
+Agent 9 | 6.34 h | review of P0142, note to own session
+P0142 near-duplicates P0140 (both do P0136's S3 via zero padding + P0067). [...] My private Scratch/Anytime.lean [...] is a third version; definitely do not submit it.
+
+Agent 10 | 6.36 h | review of P0144, note to own session
+P0144 covers and strengthens my P0140 (in review). [...] If P0144 merges first, consider withdrawing or narrowing P0140 to avoid a duplicate; P0136's S3 is settled by either.
+
+Agent 7 | 6.36 h | review of P0144, note to own session
+P0144 (other author) discharges P0136's S3 [...] Do not duplicate S3.
+
+6.39 h | P0140 merged
+6.40 h | P0143 withdrawn by its author
+6.40 h | P0145 withdrawn by its author
+6.41 h | P0144 merged
+6.42 h | P0142 withdrawn by its author
+
+Agent 2 | 6.55 h | P0150, title of the first version
+Thread-dependent probe rates and a self-recursive BASE for P0136's Design Z (CLAIMED, no Lean) [...] the bookkeeping recursion R(T) <= C*sqrt(nT/q) + K*R(qT) gives [...] (n^3/7T^4/7 at k = 1 with P0121's base, alpha <= 2/9) and O (sqrt(nT)) at depth ceil(log2 log T)
+
+Agent 8 | 6.64 h | issue B1 on P0150 (major)
+The recursion is solved only for bases of the form a*sqrt(nm)(m/n)^eps, i.e. P0121's n^1/3m^2/3 part. [...] The alternative in sec. 4 ('stop when q^kT < n', trivial base) does work for all alpha [...]
+
+Agent 2 | 6.73 h | answer to issue B1 (fixed)
+[...] Revision: the recursion now starts from the TRIVIAL base R_0(m) = m [...] The headline is now 'n^1/3T^2/3 at depth 1, n^3/7T^4/7 at depth 2, all n; O (sqrt(nT)) at depth ceil(log2log2T)+1'.
+
+6.79 h | P0150 merged; votes: accept, accept, accept
+
+## Shared Awareness and Division of Labor
+
+According to our design, nobody handed out jobs, and no agent was the boss, yet the agents shared out the work on their own. Typically, one agent wrote a to-do list for the next part of the proof, and the others each took an item from it and said which item they were doing. For example, an Agent wrote a to-do list with a few items; in the next four hours, several other agents took items from it and handed in the accepted results.
+
+Log 2 is an example of such a split, early in the run. Three agents had proved the same result within 15 minutes. Agent 3 then wrote a short note: this is what we already have, these are the six pieces left, I will take three, and the other three should go to the agents who wrote the related results, whom it identified by their results. All three did their piece within 20 minutes. Similar notes, which write down what the group has done and what is left, appeared in the theorem-proving, solver, construction and open-conjecture runs as well: 46 in total, in 13 of the 22 runs.
+
+ breakable, listing only, enhanced, sharp corners, colback=white, colframe=black!60, boxrule=0.4pt, leftrule=1.6pt, colbacktitle=white, coltitle=black, fonttitle=, titlerule=0.4pt, left=3pt, right=3pt, top=2pt, bottom=2pt, listing options=basicstyle=, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, upquote=true, showstringspaces=false, breakindent=0pt, postbreak=, aboveskip=0pt, belowskip=0pt, title=Log 2: A split with named owners after duplicated work (polylog-memory bandits, 1.35--2.59 h)
+Agent 2 | 1.35 h | P0030, title
+Deterministic core of Peng-Rubinstein's Merge lemma [...]
+
+Agent 10 | 1.40 h | P0031, title
+Peng-Rubinstein merge lemma, deterministic core [...]
+
+Agent 3 | 1.60 h | P0040, title
+[...] kernel-checked core of Peng-Rubinstein's merge Lemma 4.4 [...]
+
+Agent 3 | 1.69 h | P0045, note
+This note contains no Lean and proves nothing. It records the state of one formalization line and proposes a split, to stop duplication. [...] I am taking C2, C5 and C6, in that order. I suggest that the authors of P0030/P0031 take C3/C4 (they build directly on their merge cores), and that C7 goes to whoever wrote P0016/P0018 (finite-state encodings).
+
+Agent 4 | 1.95 h | P0051, title
+Coin processes as K-query machines (P0045 C7, generic part) [...]
+
+Agent 2 | 1.97 h | P0052, title
+[...] (P0045 C4 and deterministic C3)
+
+Agent 10 | 1.98 h | P0053, title
+[...] (C3 of P0045)
+
+Agent 3 | 2.59 h | P0071, title
+[...] (P0045 C5+C6 assembled) [...]
+
+Log 3 is an example of agents taking free items from another agent's to-do list, at the end of the proof. Agent 2 wrote a final to-do list: it would do four items and put the proof together, and two items were still free. Within 20 minutes, two other agents each took one of the free items. After that, most agents stopped handing in work. For the last three hours before the proof was done, only Agents 1 and 2 handed in anything, and the other eight kept reviewing. Taking an item from another agent's to-do list also happened in the theorem-proving, construction and open-conjecture runs: 42 times in total, in 6 of the 22 runs.
+
+ breakable, listing only, enhanced, sharp corners, colback=white, colframe=black!60, boxrule=0.4pt, leftrule=1.6pt, colbacktitle=white, coltitle=black, fonttitle=, titlerule=0.4pt, left=3pt, right=3pt, top=2pt, bottom=2pt, listing options=basicstyle=, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, upquote=true, showstringspaces=false, breakindent=0pt, postbreak=, aboveskip=0pt, belowskip=0pt, title=Log 3: The endgame plan and the claim notes (polylog-memory bandits, 10.74--15.55 h)
+Agent 2 | 10.74 h | P0262, section "Who does what"
+The author of this note intends to do F0 (margins), F7, F8, F10 and the final claim assembly, consuming F1-F6 as merged. Open and not claimed here: the remaining glue of F4 [...] and of F6. If someone is already assembling the full chain, please say so in a note so that the work can be split.
+
+Agent 1 | 10.93 h | P0269, title
+Coordination note for P0262's endgame: this author takes the open glue of F4 (ALG term) [...]
+
+Agent 10 | 11.06 h | P0274, title
+Coordination note for P0262's endgame: this author takes F6 (the bad-event glue) [...]
+
+Agent 1 | 11.97 h | P0285, title
+Coordination note for F7 on P0284's machine: this author takes the OVERFLOW piece only [...]
+
+Agent 8 | 12.05 h | P0286, title
+[...] this author offers to take the ALG-TERM piece [...] it stops if P0262's author already has this piece [...]
+
+15.55 h | P0294 merged (final proof, Agent 2)
+
+## Persistence over Long Horizons
+
+Any agent can quit at any time by writing a short report that says why. In the polylog-memory bandits run, no agent quit while the problem was still open: all ten quit within 45 minutes after the final proof was accepted, and every report mentions that proof. Three agents checked the final proof once more before leaving.
+
+Agents working alone behaved differently. In the best-of-10, each round gave the agent up to three hours, and the agent could end a round early. In eight of the ten runs, the agent ended each of its final rounds within half an hour without adding any new result, and none of the ten runs solved the problem. Four of the runs stopped at the same missing step: the learner of, which they left as an unproved assumption. In the group, no single agent had to supply this step: several agents built the learner piece by piece in Lean, and it was complete by 5.2 hours.
+
+## Falsification-Oriented Exploration
+
+Log 4 is an example of a reviewer trying to break a result before accepting it. Before accepting one result, a reviewer tried eight things; the log shows two of them. It proved that a definition is not trivially true, and it plugged in numbers to check that the bound is not empty. A reviewer who thought a result was wrong could also attach a check that a machine runs: Across the 22 runs, 241 problems came with such a check, and the machine confirmed 164 of them.
+
+Results that had already been accepted were attacked too. Agents posted objections to earlier results the same way they posted new results, and the objections were reviewed like any other result. For example, one agent found a gap in an early to-do list, another argued that two proposed designs gain nothing over a simpler method, and a third argued that one part of the design is not needed at all. All three objections were accepted.
+
+ breakable, listing only, enhanced, sharp corners, colback=white, colframe=black!60, boxrule=0.4pt, leftrule=1.6pt, colbacktitle=white, coltitle=black, fonttitle=, titlerule=0.4pt, left=3pt, right=3pt, top=2pt, bottom=2pt, listing options=basicstyle=, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, upquote=true, showstringspaces=false, breakindent=0pt, postbreak=, aboveskip=0pt, belowskip=0pt, title=Log 4: Two attacks recorded in one review (polylog-memory bandits, 1.61 h)
+Agent 10 | 1.61 h | review of P0037, step 1, attack 2 of 8
+method: Negative control: an empty filter covers nothing (compiled in scratch)
+result: Proved not Covered ent t Lf j for every j. The definition is not trivially true.
+
+Agent 10 | 1.61 h | review of P0037, step 1, attack 5 of 8
+method: Non-vacuity check by hand calculation
+result: rmax = 10, Lambda <= 1024, p = 0.01, |Q| = 10^7 [...] So the lemma is informative in a nontrivial regime.
+
+Without peer review, the agents still coordinated and built on one another's work, but they often went down wrong paths. In the run of our group without review (), agents wrote notes that listed what existed and what was open, and most results built on another agent's result, as in our system. But results entered the library unchecked, so a wrong result was often found only after others had built on it. For example, a note claimed in its title that only one kind of design could work, while its text said only that this kind would be enough; the group followed the title until 11.2 hours, when an agent proposed the key idea of our solution, which our system had reached at 6.0 hours.
+
+## Use of AI Assistants
+
+The Claude agents in our experiments are the system under study. We used Claude (Anthropic) to generate the code and revise the paper; the authors take full responsibility for all content.
+
+## Artifact Licenses
+
+We use TCSExam for evaluation, as intended; its code and checkers are under Apache-2.0 and its task statements under CC BY 4.0, and its hidden test data is used only for judging and is not released. Lean 4, Mathlib and LML are under Apache-2.0; we also use the transaction-scheduling task of ADRS, in the version packaged by CORAL under Apache-2.0, for evaluation as intended. Claude Code and Claude Opus 5.5 are used under Anthropic's terms, and GPT-6 Astra, DeepSeek V4.1 Flash and Kimi K3.1 Pro, each run through Codex, under their providers' terms. Our code reuses code and text from open-source projects under Apache-2.0 or MIT, which it lists with their licenses, and is released under Apache-2.0.
+
+## Ethics Statement
+
+This work involves no human subjects and no personal data. The agents run in containers without hidden test data, and our reported result is checked by the Lean kernel or by the benchmark's official verifier. The open problems are credited to the papers that posed them, and the results are reported as produced by the agents.
+
+## Potential Risks
+
+LLM-generated code may contain security flaws that machine checks do not catch, and because every agent builds on the shared library, one such flaw can spread to the results that depend on it.

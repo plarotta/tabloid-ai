@@ -1,0 +1,143 @@
+{
+  "arxiv_id": "2612.00358",
+  "paper": {
+    "arxiv_id": "2612.00358",
+    "title": "StealthDrift: Stealthy Physical Mislocation Attack against Vision-based Autonomous Driving Systems",
+    "abstract": "Spatiotemporal consistency defenses aim to detect physical adversarial attacks on vision-based autonomous driving systems using reconstructed object components, triangulated scene geometry, or ego-vehicle kinematics. These defenses report high detection rates, but each calibrates its alarm threshold on benign driving data, implicitly assuming that an attack will cause an abrupt change in the perceived scene. We present StealthDrift, an attack that uses dynamic adversarial patches to gradually shift an object's detected location. Its optimization limits both the magnitude and rate of the target shift and accounts for the defenses' alarm criteria. We evaluate StealthDrift against four defenses across YOLO-based and bird's-eye-view perception systems. Average attack success rates are 73.2% on nuScenes, 89.8% in closed-loop CARLA-Apollo simulation, and 70% in physical driving experiments involving two vehicles. The closed-loop trials show that object mislocalization can lead to unsafe control actions. Our analysis shows that detection continuity and bounding-box stability are important for sustained evasion. However, controlled directional drift transfers less readily across the tested models than object hiding does. Guided by these observations, we develop a prototype defense that uses model diversification to disrupt cross-model transfer and monitors the resulting temporal inconsistencies to detect and mitigate the attack. The prototype detects 100% of attacks at a 3% false-positive rate in the evaluated setting. These results extend the study of adversarial attacks on object detection to stealthy drift and identify a way to mitigate it.",
+    "authors": [
+      "Jiarui Li",
+      "Joseph Brewington",
+      "Qingzhao Zhang",
+      "Z. Morley Mao"
+    ],
+    "categories": [
+      "cs.CV",
+      "cs.CR"
+    ],
+    "primary_category": "cs.CV",
+    "submitted": "2026-11-30T21:00:29Z",
+    "updated": "2026-11-30T21:00:29Z",
+    "comment": null,
+    "pdf_url": "https://arxiv.org/pdf/2612.00358"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "figs/StealthDrift_Illustration.pdf",
+      "caption": "Unconstrained drifting triggers consistency defenses, while the controlled drift of bypasses them and still moves the object onto the ego path",
+      "label": "fig:attack_overview",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "figs/LED-Billboard-Truck.png",
+      "caption": "An example in which textured objects at a similar depth allow a drifted box to pass PhyScout's spatial consistency gate",
+      "label": "fig:billboard-truck",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "figs/StealthDrift_Design_Overview_2.pdf",
+      "caption": "Overview of: offline adversarial pattern generation (--) and online attack control ()",
+      "label": "fig:design_overview",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "figs/fig_channels_d1spread.pdf",
+      "caption": "Feature-level (upper) and event-level (bottom) TimeSHAP analysis of the VOGUES LSTM. In this example, spreading a fixed feature perturbation over more frames changes the validator's decision",
+      "label": "fig:timeshap",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "figs/saliencyMapAnalysis.pdf",
+      "caption": "Left: saliency map of YOLOX at 100px drift target. Right: Controlled-attribution ratio (CAR) correlation with attack success rate (ASR) over different drift targets",
+      "label": "fig:saliency-map",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 6,
+      "file": "figures/fig06.png",
+      "original_ref": "figs/moveOutExample.pdf",
+      "caption": "A successful move-out attack in CARLA-Apollo simulation. Left: ego camera view. Right: bird's-eye-view visualization of the ego's planned path (green), perceived obstacle vehicle's dynamic (pink), and collision point (red)",
+      "label": "fig:move-out-example",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 7,
+      "file": "figures/fig07.png",
+      "original_ref": "figs/gate_alarm_rates.pdf",
+      "caption": "Different attack algorithms trigger defense internal alarm gates in real-world dataset experiments. Distribution is aggregated over attacked frames",
+      "label": "fig:gate-alarms",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 8,
+      "file": "figures/fig08.png",
+      "original_ref": "figs/vogues-demo.pdf",
+      "caption": "Against PhyScout, textured pattern on the side creates similar-depth keypoints",
+      "label": "fig:vogues-demo",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 9,
+      "file": "figures/fig09.png",
+      "original_ref": "figs/stealthDrift_physicalExp.pdf",
+      "caption": "Physical experiments setup demonstration",
+      "label": "fig:physical-exp-demo",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 10,
+      "file": "figures/fig10.png",
+      "original_ref": "figs/factor-analysis.pdf",
+      "caption": "Attack success rate and targeted drift delivery percentage under different factors",
+      "label": "fig:factor-analysis",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 11,
+      "file": "figures/fig11.png",
+      "original_ref": "figs/figA3_px_carla_nuscenes_stacked.pdf",
+      "caption": "Temporal box statistics (columns 1-4) and missing-detection fractions (column 5) from the existing CARLA (top) and nuScenes (bottom) traces",
+      "label": "fig:stability-analysis",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 12,
+      "file": "figures/fig12.png",
+      "original_ref": "figs/yolox_yolov8_transfer_heatmaps.pdf",
+      "caption": "Left: transfer of bounding box drift amount. Right: transfer of hiding success frames percentage",
+      "label": "fig:transfer-heatmap",
+      "converted": true,
+      "source_format": "pdf"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

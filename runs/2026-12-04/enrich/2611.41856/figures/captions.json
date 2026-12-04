@@ -1,0 +1,74 @@
+[
+  {
+    "number": 1,
+    "file": "figures/fig01.png",
+    "original_ref": "p04_x36.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 2,
+    "file": "figures/fig02.png",
+    "original_ref": "p05_x39.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 3,
+    "file": "figures/fig03.png",
+    "original_ref": "p06_x49.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 4,
+    "file": "figures/fig04.png",
+    "original_ref": "p08_x54.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 5,
+    "file": "figures/fig05.png",
+    "original_ref": "p08_x55.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 6,
+    "file": "figures/fig06.png",
+    "original_ref": "p10_x60.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 7,
+    "file": "figures/fig07.png",
+    "original_ref": "p11_x63.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  },
+  {
+    "number": 8,
+    "file": "figures/fig08.png",
+    "original_ref": "p12_x66.png",
+    "caption": "",
+    "label": "",
+    "converted": true,
+    "source_format": "png"
+  }
+]

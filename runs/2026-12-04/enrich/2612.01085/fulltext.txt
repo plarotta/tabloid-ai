@@ -1,0 +1,531 @@
+## Introduction
+
+Benchmark comparisons of small language models routinely turn on gaps of
+one to three points. The usual defence against sampling noise is greedy
+decoding: at temperature zero the model always picks the argmax token, so
+the evaluation is assumed repeatable by construction. Production inference
+servers, however, do not compute sequences in isolation. Continuous
+batching mixes requests into shared kernels whose floating-point reduction
+order can depend on batch composition, kernels are selected or autotuned
+at startup, and different GPUs run different kernels. Any of these can
+change a low-order bit of a logit, and one flipped token changes the rest
+of the answer.
+
+Rane recently measured this noise on one GPU: with
+Qwen3-4B-Instruct-2507 in vLLM's offline engine, fresh-process restarts
+flipped $1.38%$ of graded answers and reordering the same requests
+$1.72%$, and serving changes advertised as exact stayed inside that
+floor. Blagojevich and Sunderland measured restart
+floors for decision models on one GB10 and showed that a single restart
+pair can understate the floor several-fold. Both name a single device as
+a limitation. This paper asks what a floor measured on one device in one
+configuration is worth to someone who reruns the evaluation elsewhere.
+
+It does so in two parts. Study A (Section) is what we
+observed while validating an evaluation harness for a fine-tuning study,
+before any training comparison: low rerun identity through an HTTP server,
+budget truncation, a cross-chip comparison, batch-invariant parity on
+three benchmarks, and a scorer bug. It was not preregistered and several
+of its comparisons are confounded, which we state. Study B
+(Section) is a preregistered experiment designed to take
+the Study A observations apart: per device, cold and warm restarts, a
+same-process rerun and shuffled request orders, with and without
+batch-invariant kernels, on two Blackwell GPUs (plus a GB10 and a
+consumer RTX 5080, reported descriptively), and a serving-path screen on
+Study A's own configuration.
+
+The findings, in order of how much they should change practice:
+(1) a warm-restart floor near zero (on three of four GPUs; $2.7%$ on the
+consumer card) does not transfer to another GPU (a
+pattern known at the token level, here in graded
+answers), and does not even survive a change of request order on the
+same GPU: device,
+order and cold compilation each flip up to about $5%$ of graded answers,
+with overlapping intervals; (2) batch-invariant kernels remove the order
+effect everywhere, and make three GPUs that share a kernel table, a
+desktop card included, agree byte for byte, but not the GB300; (3) through an HTTP server at production concurrency the floor between
+fresh servers is already a few percent, because which requests share a
+forward pass depends on arrival timing, which is why our first study's rerun noise was four to six
+times Rane's; (4) set size decides
+whether a given rerun spread matters; (5) output budgets and scorer state
+add their own silent terms. Everything here is one engine on one GPU family; the claim is not
+that these rates transfer, but that each source is cheap to measure and
+expensive to ignore.
+
+## Related Work
+
+Nondeterminism at temperature zero. Atil et
+al. reran temperature-zero prompts against commercial
+APIs and found that raw outputs rarely matched while parsed answers
+mostly did. Song et al. argue that evaluation should
+account for nondeterminism but treat greedy decoding as the stable
+baseline. Pape et al. hold weights, decoding and hardware
+fixed and find that the inference engine alone moves greedy scores by up
+to $16.6$ points, partly through hidden defaults and partly through
+prefix caching, CUDA graphs and kernel tie-breaking; their vLLM scores
+also vary across repeated greedy runs at batch size one. Yuan et
+al. show that batch size, GPU count and GPU type move
+greedy reasoning accuracy under BF16. He and Thinking Machines
+Lab trace serving nondeterminism to kernels that are not
+batch-invariant and demonstrate batch-invariant kernels as the remedy,
+which vLLM exposes as a serving mode and SGLang as a
+deterministic mode.
+
+ Noise floors. Rane is the closest work:
+preregistered, Qwen3-4B-Instruct-2507, vLLM offline, one RTX 5070 Ti,
+$3,380$ items, three restarts and two reorderings as floors, nine
+one-factor serving changes, and the same under batch-invariant mode,
+where restarts and reorderings were identical on all texts. Its
+recommendation, to certify under batch invariance or against a floor
+from at least three replicas and to report the paired flip rate with a
+cluster-bootstrap interval, is the method we adopt in Study B.
+Blagojevich and Sunderland measure restart,
+engine, batch-size and kernel-selection floors for two decision models
+on one GB10 and associate a cold compile with a larger restart floor.
+Kadadekar applies vLLM's batch-invariant mode to
+safety evaluation and finds that it removes batch-conditioned refusal
+flips. Chu et al. find batch-induced token flips are rare
+per decoding step and predicted by small top-two margins, and Rane finds
+that margin predicts flips (AUC $0.89$) about as well as output length
+alone ($0.88$).
+
+ Process state and caches. Patodiya shows
+that in vLLM with prefix caching on (serial requests, batch size one),
+two greedy passes served from one process diverged on $9$--$28%$ of
+agentic episodes while passes on fresh servers did not, and in llama.cpp
+an intervening pass changed what the second pass inherited. vLLM issue #58899 reports greedy
+outputs changing between restarts even with
+VLLM_BATCH_INVARIANT=1, because Inductor picks some reduction
+kernel configurations by timing at startup; comments add a cross-process
+failure for Qwen3-4B on an RTX 4090 and compile-cache-load-dependent
+outputs on an RTX PRO 6000 Blackwell.
+
+ Across devices. Zhang et al. find that
+vLLM's batch-invariant mode reproduced batch-size-one outputs on $80/80$
+prompts on an H100 but $62/80$ on an A100. Qin et al. 
+report logit-level divergence in the batch-invariant mode under chunked
+prefill and prefix reuse. Cooper et al. show the
+cross-device pattern at the token level: on A100, L40S and H100 under
+vLLM, an FP32-compute mitigation had zero same-GPU divergence across
+seeds yet still diverged across GPUs on up to $0.51%$ of problems, and
+unmitigated BF16 Qwen3-4B-Instruct-2507 diverged across GPUs on most
+problems; they report token streams rather than graded answers, and test
+no Blackwell parts and not vLLM's batch-invariant mode.
+DriftBench measures functional flip rates across GPUs,
+engines and precisions against one baseline run and reports small
+cross-GPU drift at fixed precision under single-request serving; it does
+not measure a same-device floor. That a same-device floor does not bound
+cross-device divergence is therefore known at the token level; we measure
+it in graded answers, on Blackwell parts, against fresh-restart floors.
+Lu and Ni find that vLLM reruns on a GH200 are bitwise
+identical only when they reuse the same autotuned kernel selection, and
+Li et al. find that moving from one to $64$ clients
+alone changed up to $3.2%$ of single-token decisions in vLLM (a 0.8B
+model; $0.5%$ or less at 4B and above).
+
+ Evaluation variance, budgets, harnesses. Madaan et
+al. quantify seed and training-run variance;
+Miller sets out standard errors for paired comparisons;
+Hochlehnert et al. show reasoning scores moving
+with decoding, seeds, hardware and software. Budget-dependent scores and
+rankings are known. Biderman et
+al. describe reproducibility pitfalls and
+lm-evaluation-harness; IFEval introduced the
+checkers whose missing-argument path we describe.
+
+## Study A: protocol validation on Qwen3-1.7B
+
+Setup. Qwen3-1.7B (post-trained, non-thinking mode), served
+by vLLM through its OpenAI-compatible HTTP server (image
+vllm/vllm-openai:nightly-af7f9488; attention backend and server
+argv were not logged, so prefix caching was at vLLM's default, which is
+on). Protocol runs used one NVIDIA GB300 (DGX Station); cross-chip runs
+added an RTX PRO 6000 Blackwell Max-Q and DGX Spark GB10 systems.
+Development splits: GSM8K ($n=659$), MATH-500 ($n=250$), MMLU-Pro
+($n=6,016$), IFEval strict prompt-level ($n=270$), LiveCodeBench
+($n=65$). A smoke test under the vendor's non-thinking sampling settings
+gave MATH-500 $73.2$ and IFEval $66.3$, near the Qwen3 report's 
+$73.0$ and $68.2$. Greedy runs use temperature $0$, request seed $0$,
+thinking off, client concurrency $64$ for the tight-budget runs ($32$ on
+DGX Spark 2) and $96$ for the 4K and batch-invariant GB300 runs ($128$ on
+the Sparks), no speculative decoding. Per-item budgets in the first
+greedy protocol came from the eval files ($1,024$ tokens; $512$ for
+MMLU-Pro); the ``4K'' runs set every item to $4,096$. Two generations
+are identical if the stored strings are byte-equal, item-aligned by id;
+all counts below were recomputed from stored generations.
+
+## Output budgets truncate first
+
+Table shows truncation (finish_reason=length)
+under the first greedy protocol and in the first 4K run. The two runs are
+different server processes, so headline deltas mix the budget with rerun
+noise; the stratified split is the honest version. On MMLU-Pro the
+$1,514$ truncated items recovered from $7.5$ to $33.8$ at 4K, while the
+$4,502$ already-finished items moved from $48.1$ down to $47.2$. On
+MATH-500 the $55$ truncated items recovered from $3.6$ to $38.2$, while
+the $195$ finished items moved from $85.1$ down to $81.0$, a $-4.1$ move
+on the same order as the $+4.4$ headline. The 4K scores remain censored
+($153/6,016$ and $12/250$ still truncate). The observation that prompted
+the test, an 8B MATH-500 gap of $76.4$ greedy-tight vs.\ $84.8$ sampled,
+changed budget and sampling together and is a hypothesis, not evidence.
+
+## A same-process rerun does not reproduce itself
+
+With the budget fixed at $4,096$, we reran the identical greedy
+evaluation through the same GB300 server process (Table).
+Byte identity was $32.0%$ on MMLU-Pro and $26.8%$ on MATH-500. Verdict
+agreement (the same correct/incorrect outcome) was far higher ($91.7%$
+and $91.2%$). What matters for a claimed gap is the discordant pairs. A
+paired standard error from those counts, $ d/n$ over $d$ discordant
+items, is about $0.4$ points on MMLU-Pro ($243$ lost, $254$ gained) and
+about $1.9$ on MATH-500 ($9$ lost, $13$ gained). So the observed MATH-500
+move ($71.6 73.2$, $n=250$) is unremarkable rerun noise, while a
+one-point MMLU-Pro gap at $n=6,016$ would be well outside it. Exact
+McNemar tests on the discordant counts give $p=0.65$ (MMLU-Pro), $0.52$
+(MATH-500), $0.55$ (GSM8K) and $1.00$ (IFEval): no net direction, only
+churn. Diverged outputs were longer (median completion tokens for
+identical vs.\ differing outputs: $153$ vs.\ $400$ on MMLU-Pro, $312$
+vs.\ $629$ on MATH-500, $248$ vs.\ $1,154$ on LiveCodeBench).
+
+The graded flip rates here ($8.3%$ on MMLU-Pro, $8.8%$ on MATH-500,
+$6.8%$ on GSM8K, $7.0%$ on IFEval) are four to six times Rane's restart
+floor for Qwen3-4B. This rerun was not designed to say why. A full
+presence-penalty pass ran on the same server process between the two
+greedy runs, prefix caching was on by default, and client concurrency was
+$96$. Patodiya shows that the same process with
+prefix caching on makes vLLM passes diverge where fresh servers do not
+(at batch size one), and that intervening traffic matters (in
+llama.cpp). Study B measures the process,
+order and cache terms directly, and its serving-path screen re-runs this
+configuration one factor at a time (Section).
+
+## Across chips, and batch-invariant parity
+
+The tight-budget greedy protocol, one run per machine, gave six-domain
+composites of $54.40$ (RTX PRO 6000), $54.31$ (GB300) and $54.75$ (DGX
+Spark 2), while single benchmarks differed by up to $3.3$ points (IFEval,
+about $9$ items). With one run per machine this cannot separate chip from
+rerun noise; Study B does.
+
+With VLLM_BATCH_INVARIANT=1, two greedy passes through one
+GB300 server were byte-identical on $1,179/1,179$ prompts (GSM8K,
+MATH-500, IFEval), and identical to separate runs on DGX Spark 1 and DGX
+Spark 3 (two GB10 boards; concurrency $96$ vs.\ $128$). MMLU-Pro and the
+RTX PRO 6000 were not in this comparison, and compile-cache state was not
+logged. Study B shows that this parity cannot be assumed in general: for
+Qwen3-4B, batch-invariant outputs on the GB300 depended on cache state
+and differed from the RTX PRO 6000's (Section). The
+invariant runs also did not preserve the default-serving score point
+(MATH-500 $74.4$ vs.\ $71.6$ and $73.2$).
+
+## A scorer that re-draws its own rubric
+
+The two batch-invariant GB300 runs had identical generations but IFEval
+scores of $69.6$ and $69.3$. The IFEval checkers vendored in
+lm-evaluation-harness (lm_eval.tasks.ifeval, $0.4.13$ and
+current main at filing) drop falsy instruction kwargs before constructing
+each checker, and the checkers fill missing arguments from Python's
+global random inside build_description() (about $25$
+call sites, e.g.\ a number-of-sentences threshold and its relation). The
+verdict for a fixed response therefore depends on how many random draws
+preceded it in the process. A minimal reproduction, one fixed
+three-sentence response scored both True and False,
+was filed as lm-evaluation-harness issue #4602; our harness seeds per
+item. Langdetect seeding is a separate, already-reported source
+(#4213).
+
+## Study B: a preregistered decomposition
+
+Design. Preregistered before execution (public protocol,
+RonanLabsAI/preregistrations PR #9, merge commit 2692e6c, with
+dated amendments #10 and #11 logged before the outputs they
+affect). Model Qwen3-4B-Instruct-2507, bf16 weights and
+KV cache, greedy, $2,244$ items: the Study A development sets for
+GSM8K ($659$), MATH-500 ($250$), IFEval ($270$) and LiveCodeBench ($65$)
+plus a stratified $1,000$-item MMLU-Pro subsample, budget $4,096$.
+One pinned vLLM build (nightly 3f1bcfd8, one image digest on
+every Docker device), vLLM's offline engine with fixed scheduler caps on
+every device ($32$ sequences, $8,192$ batched tokens, $2,048$ KV
+blocks, prefix caching off, chunked prefill on, CUDA graphs on,
+FlashAttention forced), TF32 off. The preregistered scheduler-match check
+passed: every run of the confirmatory pair processed the same
+$374,226$ prompt tokens. Preemption counts are equal within a device
+and cache state but differ between devices ($1,524$ vs.\ $1,786$ in
+warm default runs), so under default kernels the device contrast
+includes scheduling differences that follow from different outputs;
+batch-invariant mode isolates the kernel part. Per device and mode (default, batch-invariant): five fresh
+container restarts, two from an empty compile/autotune cache (cold) and
+three from a persistent cache (warm); one same-process run of two passes;
+and two runs with the requests submitted in seeded shuffled orders (warm).
+The confirmatory hypothesis (H1a) compares a GB300 with an RTX PRO 6000
+Blackwell Max-Q: cross-device graded flip rate minus the mean of the two
+warm-warm floors, with a cluster bootstrap over items ($2,000$
+resamples, benchmark-equal weights). Everything other than H1a and
+the byte-identity hypothesis H1b (Section) is
+descriptive. Two more devices are descriptive: DGX Spark GB10 boards
+(default-mode runs on one board, batch-invariant runs on a second, so
+that every within-mode pair shares a board) and a desktop RTX 5080
+(16\,GB, WSL2, a native build of the same pinned vLLM commit), each with
+the same sixteen runs.
+
+ Metric. A graded flip is an item whose correct/incorrect
+verdict differs between two runs; rates are benchmark-equal means over
+item-aligned run pairs. We also report byte identity of texts.
+
+## Floors depend on what you hold fixed
+
+Table is the main result. Under default kernels, a warm
+restart in the same order is essentially exact on the GB300, the RTX
+PRO 6000 and the GB10 ($0.013%$, $0%$ and $0%$; Clopper--Pearson
+95% upper bounds $0.09%$, $0.04%$ and $0.04%$, pooling each device's
+three pairs as independent trials; per single pair the zero-flip bound is
+$0.13%$). The RTX 5080 is the
+exception: its warm restarts flipped $2.73%$ of graded answers (they
+were exact under Rane's smaller output caps; Section). Changing the order in which the same requests are submitted
+flips $3.7$--$4.6%$ on every device. Starting from an empty compile
+cache is not one effect but a draw: on the GB300 one cold start produced
+texts identical to the warm runs on all but $0$--$2$ items while the
+other differed on $3.2%$ of graded answers, so its six cold-vs.-warm
+pairs average $1.6%$; on the RTX PRO 6000 both cold starts matched each
+other and both differed from the warm runs ($3.7%$); on the GB10 and the
+RTX 5080 the two cold starts disagreed ($4.7$ and $4.6%$). This is what
+kernel configurations chosen by timing at startup would
+produce. Byte identity tells the same story at larger
+magnitude: $70$--$75%$ of texts differ under each of these changes
+(GB300: $1,575$--$1,590/2,244$).
+
+On every device the default-mode runs in the same request order fell
+into a small number of output states, with runs in the same state
+byte-identical: two on the RTX PRO 6000 and the GB10, three on the RTX
+5080, and two on the GB300 (one of them split by $2$ texts). Which state a run
+landed in was not fixed by the cache. On the RTX 5080 one of the three
+warm restarts matched a cold start rather than the other two warm
+restarts, and the third state was the other cold start. On the GB10 the
+two passes of the same-process run landed in different states, so its
+same-process floor is $4.74%$, not $0$; on the other three devices the
+second pass matched the first. On every device the state lined up with
+the scheduler's preemption count: GB10 $2,037$ vs.\ $2,052$ (the
+two-pass run $4,089$, one pass of each); GB300 $1,524$ for the warm
+runs and the matching cold start vs.\ $1,663$ for the other; RTX PRO
+6000 $1,786$ warm vs.\ $1,861$ for both cold starts; RTX 5080
+$1,837$, $1,924$ and $2,202$. Because preemption depends on output
+lengths, the count marks the state rather than showing that it causes
+it. We did not isolate what sets the state at startup; FlashInfer's
+startup autotuning is enabled on all four devices, so it does not by
+itself explain why only the RTX 5080's warm restarts differed.
+
+## The floor does not transfer across devices
+
+Between the GB300 and the RTX PRO 6000 (warm restarts, same order), $3.89%$
+of graded answers flip; the excess over the mean warm-warm floor is
+$+3.89$ points (95% CI $2.90$--$4.97$). H1a, the preregistered
+confirmatory hypothesis, is supported. Accuracy on the two devices
+differs by $0.3$ points (benchmark-equal; $71.0$ vs.\ $71.3$), so the
+score gap is small while the item churn is not. Descriptively, the
+other devices behave the same way (Table). Accuracy of
+the warm restarts ranged only from $70.5$ to $71.3$ across all four GPUs. The device effect is real,
+but on this evidence it is not larger than reordering the requests on
+one device: the Stations' reordering floors ($3.7$ and $3.9%$; cluster-bootstrap
+upper bounds $4.5$ and $4.7%$) sit inside the device interval. The items it moves are partly the same fragile items: of $114$
+items whose verdict differs between one GB300 and one RTX PRO 6000 warm run,
+$46$ also flip under one GB300 reordering and $57$ under one RTX PRO 6000
+reordering.
+
+For a reader, the practical consequence is that a floor measured by
+restarting a warm server and resubmitting the same job is usually close
+to zero, can be several points on a consumer GPU, and says almost nothing
+about the noise the result will meet when someone else runs it: in a
+different order, from a fresh install, or on another GPU.
+
+## Batch invariance holds within one kernel-table family
+
+The preregistered hypothesis H1b was that batch-invariant outputs are
+byte-identical across all six device pairs and across cold and warm
+restarts within each device, with one mismatching item failing a pair.
+H1b failed. The preregistration predicted passes within each device and
+among the three sm12x devices and called the GB300 against them
+genuinely uncertain; the sm12x predictions held and the GB300 pairs
+failed. Under the protocol, pairs with the RTX 5080 (a native build) are
+device-plus-build pairs reported beside, not inside, the overall verdict,
+which rests on the GB300, RTX PRO 6000 and GB10. With VLLM_BATCH_INVARIANT=1, the RTX PRO 6000, the
+GB10 and the RTX 5080 were each byte-identical across every pair of their
+runs (cold, warm, same-process and shuffled), and the three devices were
+byte-identical to each other on all $2,244$ texts. The GB300 was not:
+its shuffled orders and warm restarts were byte-identical and its two
+cold starts matched each other, but every cold-vs.-warm pair differed, on
+$1,643/2,244$ texts ($3.46%$ graded flips), and its texts differed
+from the other three devices on $1,697$--$1,709$ items. So H1b's pairs
+pass among and within the three sm12x devices, and fail for every pair
+involving the GB300 and for the GB300's own cold-vs.-warm pairs.
+
+The likely reason is visible in vLLM at the pinned build: under batch
+invariance it uses breakable CUDA graphs with tuned matmul tiles only
+when its table for the GPU family covers the model's shapes. The three
+sm12x devices (RTX PRO 6000, GB10 and the consumer RTX 5080) share one
+table that covers Qwen3-4B; the GB300's Blackwell (sm10x) table does not,
+so the GB300 runs batch-invariant matmuls on default tiles through the
+compiled path, where startup autotuning can differ and
+device- and even repeat-dependent kernel configurations are
+known. We take this as a GB300 instance of the
+mechanism in vLLM #58899, not as a new mechanism. Batch invariance can
+therefore make different GPUs agree, a desktop card included, but only
+where the engine runs the same kernels on them; whether it does is a
+property of the build and the model's shapes, not of the flag.
+
+ Matched to Rane. With Rane's per-benchmark caps (GSM8K
+$768$, MATH-500 $4,096$, others $1,024$) and otherwise our fixed
+scheduler settings, three warm restarts flipped $0$ graded answers on
+each of the GB300, the RTX PRO 6000 and a consumer RTX 5080 (all three
+texts byte-identical in every pair on each GPU; Clopper--Pearson 95%
+upper bound $0.04%$ per device), against Rane's $1.38%$ restart floor
+on an RTX 5070 Ti. The RTX 5080 uses the same GB203 chip as the 5070 Ti.
+Under our main caps, however, the same RTX 5080 flipped $2.73%$ between
+warm restarts (Table), the same order as Rane's figure,
+while the other three GPUs stayed at or near $0$. The main caps produce
+far more preemption on this 16\,GB card ($1,837$--$2,202$ per run vs.\
+$251$ under Rane's caps). So a nonzero restart floor on consumer Blackwell
+hardware is real, and whether it appears depends on the load, not only on
+the GPU. Our restarts reuse a compile cache, and Rane's configuration
+differs in scheduler limits (e.g.\ $128$ sequences); the comparison does
+not say Rane's floor is wrong. Across GPUs the same matched runs differed
+as in the main arm: the RTX 5080 flipped $4.4%$ of graded answers against
+the GB300 and $4.9%$ against the RTX PRO 6000 (one run pair each).
+
+## Serving-path screen on Study A's configuration
+
+The screen (descriptive in the protocol) re-runs Study A's path: Qwen3-1.7B
+on the GB300 through vLLM's HTTP server, client concurrency $96$, budget
+$4,096$, batch-invariant mode off. It approximates rather than repeats
+Study A: the vLLM build is Study B's, the attention backend is forced to
+FlashAttention, the items are the $2,244$ Study B items, and each arm
+uses three fresh server containers (warm compile cache) with one factor
+changed. The reference arm turns prefix caching off explicitly. The
+offline arm is Study B's offline engine with its fixed scheduler caps, so
+it changes path and scheduler limits together. A reference-identical arm
+(budget $4,096$) gives three more reference replicates.
+
+Table answers the question Study A left open, as far as
+a screen can. Through the HTTP server at concurrency $96$, three fresh
+servers with prefix caching off disagree with each other on
+$4.7$--$6.1%$ of graded answers and about $62%$ of texts
+($1,380$--$1,434/2,244$), with no intervening pass and no cache
+state carried between them. Prefix caching added $0.4$ points to that
+floor. The offline engine with fixed caps reproduced all $2,244$ texts
+across its three fresh starts (equal preemption counts, $594$ each), and
+its runs differ from the HTTP runs on $5.8%$ of graded answers, about the
+HTTP floor itself: the offline arm is a stable point inside the HTTP
+arm's spread, and the excess formula, which subtracts a mean of $5.5$ and
+$0$, would overstate a difference. Most of Study A's same-process noise
+is therefore a property of the HTTP serving path at production
+concurrency, not of the process state between its passes. The
+concurrency-1 arm locates it further: the same HTTP server, client and
+settings with one request in flight reproduced every text across fresh
+servers (all three pairs, $0/2,244$ texts different), so the HTTP path itself is not the problem; which
+requests share a forward pass, which depends on arrival timing at
+concurrency $96$, is. Like the offline arm, it differs from the
+reference on about the reference's own floor ($6.6%$).
+This also explains why Study A's flip rates were four to six times
+Rane's: Rane measured the offline engine. The two
+remaining arms are not serving noise in the same sense: a $768$-token
+budget truncated $252$--$260$ answers per run against $55$--$69$ at
+$4,096$ and moved accuracy $3.3$ points, and FP8 KV raised the floor
+itself to $7.8%$ while keeping accuracy within $1.1$ points. Against a
+floor of about $5.5%$ the screen ranks no factor as the largest
+contributor; the HTTP-versus-offline contrast is the one that matters.
+
+## Discussion
+
+The sources of greedy noise we could separate are, in our setup: dynamic
+batching through an HTTP server at production concurrency ($4.7$--$6.1%$ of graded answers
+between fresh servers, Section), request order in the
+offline engine ($3.7$--$4.6%$), device ($3.8$--$5.0%$), cold
+compilation (up to $4.7%$, depending on the start), and, on the consumer
+RTX 5080, a warm restart itself ($2.7%$); prefix caching added
+little on top of the first. A warm restart of the offline engine in the same order measures
+none of the others. Each has a cheap check. Before reading scores, count the outputs that
+stopped with finish_reason=length. Measure the floor from at
+least three fresh servers and at least two request orders, starting from
+the cache state readers will have, and report the paired flip rate with
+an interval next to any accuracy change, as Rane
+recommends. Score fixed outputs twice in different
+orders. If comparisons will be run on more than one GPU, measure the
+cross-device rate too, because it is not implied by any single-device
+floor. Batch-invariant serving is the strongest remedy we tested, but it
+has to be verified per device: on three GPUs sharing one kernel table
+it held across everything we varied and across the three devices, and on
+the GB300 it held only within a cache state.
+Pinning the compile path (one frozen compile cache, or compilation
+disabled) is the obvious next step and remains to be tested.
+
+ Limitations. One engine (vLLM at two commits; Study B in a
+container and, on the RTX 5080, a native build of one commit), one GPU family
+(Blackwell), two models of one family, greedy decoding, development
+splits. Study A was exploratory; its rerun is one pair with an
+intervening pass. In Study B, cold-start floors rest on one cold-cold pair
+per device and mode, and the GB10 and RTX 5080 results are descriptive. Intervals are
+item-sampling error conditional on the runs, not run-to-run variance of
+the floors themselves. We do not identify which kernels differ between
+devices. Nothing here estimates how often published comparisons are
+reversed by these sources.
+
+## Conclusion
+
+Greedy evaluation under batched serving is repeatable only with respect
+to what is held fixed. In vLLM's offline engine with fixed scheduler
+caps, holding the process, cache, order and device fixed gives a floor
+near zero on three of four GPUs (not on a consumer card under load), and
+changing any one of the last three flips up to a few percent of graded
+answers. Through an HTTP server at production
+concurrency the floor between fresh servers is already a few percent. A rerun floor is
+therefore a property of a configuration, not of a model. Measure it the
+way readers will rerun it, report it next to any small gap, and verify
+batch invariance per device before relying on it.
+
+ Reproducibility. Study A score records, run metadata, serve
+and run scripts and the dated lab notebook are public in the mom-lab
+repository (https://github.com/RonanLabsAI/mom-lab, directories
+results/step1/ and results/protocol/); stored generation files are available from
+the author on request. Study B's protocol, amendments, runner scripts and
+frozen hashes are public in the preregistration
+repository; its outcome record will be added there.
+The IFEval reproduction is in the upstream issue.
+
+ AI-assistance disclosure. Experiments were designed,
+executed, and drafted with AI-agent assistance under the supervision of
+the author, who verified every number reported here and is responsible
+for every claim.
+
+ 99
+ rane2026 Rane, S. Exact on Paper: Which LLM Serving Shortcuts Flip Graded Answers, Measured Against the Noise of Reordering the Same Requests. arXiv:2611.29663, 2026.
+ blagojevich2026 Blagojevich, A., and Sunderland, T. The Noise Floor of a Quantization Comparison: Engine, Restart, Batch and Kernel Drift, Measured against 8-bit and 4-bit Effects in Two Decision Models. arXiv:2611.15671, 2026.
+ pape2026 Pape, D., Evertz, J., and Sch\"onherr, L. The Silent Hyperparameter: Quantifying the Impact of Inference Backends on LLM Reproducibility. arXiv:2605.19537, 2026.
+ patodiya2026 Patodiya, A. Same Request, Different Answer: Quantization Amplifies Cache-Induced Divergence in LLM Serving. arXiv:2609.04748, 2026.
+ zhangspec2025 Zhang, R. H., Dey, S., Mishra, A., Wu, H., Li, B., and Zhang, R. Correctness Forensics for Batch Speculative Decoding: Diagnosing the Ragged Tensor Problem. Findings of EMNLP 2026. arXiv:2510.22876, 2025.
+ vitale2026 Vitale, G. DriftBench: Measuring and Predicting Infrastructure Drift in LLM Serving Systems. Proceedings of Machine Learning and Systems (MLSys), 2026.
+ vllm58899 vLLM Project. Greedy output changes between restarts, also with VLLM_BATCH_INVARIANT=1. GitHub issue #58899, opened 2026-09-27, accessed 2026-11-29. https://github.com/vllm-project/vllm/issues/58899
+ r1prereg RonanLabs. R1: cross-device noise floors (preregistration, protocol v1 and amendments). https://github.com/RonanLabsAI/preregistrations, studies/r1-cross-device-floors, 2026.
+ li2026flide Li, B., Song, J., Fei, H., Hsu, W., and Lee, M. L. Flide: Accelerating Decision Inference with Exact State Forking. arXiv:2610.42148, 2026.
+ luni2026 Lu, D., and Ni, Z. How Far Does Second-Order Linear Response Predict Quantization Mismatch? Pre-Registered Measurements on Five Language Models. arXiv:2611.12634, 2026.
+ qwen3 Qwen Team. Qwen3 Technical Report. arXiv:2505.09388, 2025.
+ ifeval Zhou, J., et al. Instruction-Following Evaluation for
+Large Language Models. arXiv:2311.07911, 2023.
+ lmeval EleutherAI. lm-evaluation-harness.
+ https://github.com/EleutherAI/lm-evaluation-harness (issues #4213, #4602).
+ vllm Kwon, W., et al. Efficient Memory Management for Large
+Language Model Serving with PagedAttention. SOSP 2023. arXiv:2309.06180.
+ atil2024 Atil, B., et al. Non-Determinism of ``Deterministic'' LLM Settings. arXiv:2408.04667, 2024.
+ song2024 Song, Y., et al. The Good, The Bad, and The Greedy: Evaluation of LLMs Should Not Ignore Non-Determinism. arXiv:2407.10457, 2024.
+ yuan2025 Yuan, J., et al. Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference. arXiv:2506.09501, 2025.
+ he2025 He, H., and Thinking Machines Lab. Defeating Nondeterminism in LLM Inference. Thinking Machines Lab: Connectionism, 2025. https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/
+ vllmbi vLLM Project. Batch Invariance. vLLM documentation, accessed 2026-11-25. https://docs.vllm.ai/en/latest/features/batch_invariance/
+ sglang2025 SGLang Team. Towards Deterministic Inference in SGLang and Reproducible RL Training. LMSYS blog, 2025. https://lmsys.org/blog/2025-09-22-sglang-deterministic/
+ kadadekar2026 Kadadekar, S. A Paired Testing Protocol for Batch-Conditioned Refusal Robustness in LLM Serving. arXiv:2605.27763, 2026.
+ chu2026 Chu, K., et al. MarginGate: Sparse Margin-Triggered Verification for Batch-Invariant LLM Inference. arXiv:2605.30218, 2026.
+ qin2026 Qin, J., et al. Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference. arXiv:2609.38981, 2026.
+ cooper2026 Cooper, L., et al. Accelerating the Mitigation of LLM Inference Nondeterminism Across GPU Architectures. arXiv:2609.25624, 2026.
+ madaan2024 Madaan, L., et al. Quantifying Variance in Evaluation Benchmarks. arXiv:2406.10229, 2024.
+ miller2024 Miller, E. Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640, 2024.
+ hochlehnert2025 Hochlehnert, A., et al. A Sober Look at Progress in Language Model Reasoning: Pitfalls and Paths to Reproducibility. arXiv:2504.07086, 2025.
+ desouza2026 de Souza, R. G., and Panisson, A. R. Who Thinks Best Depends on How Long You Let Them: Budget-Dependent Rankings in LLM Evaluation. arXiv:2608.12150, 2026.
+ verma2026 Verma, L. Inference for Reasoning Models: Practical Lessons from Evaluation and Serving. arXiv:2611.10845, 2026.
+ biderman2024 Biderman, S., et al. Lessons from the Trenches on Reproducible Evaluation of Language Models. arXiv:2405.14782, 2024.

@@ -1,0 +1,83 @@
+{
+  "arxiv_id": "2612.04859",
+  "paper": {
+    "arxiv_id": "2612.04859",
+    "title": "Does Inference-Time Reasoning Really Improve Video Understanding?",
+    "abstract": "Video understanding models achieve impressive accuracy on recent benchmarks, but do these benchmarks truly measure genuine grounded understanding? We systematically investigate this question by controlling frame sampling density across VideoMME, Video-MMMU, and LVBench, pairing thinking and no-thinking modes on identical sampled frames. Our analysis identifies shortcuts in 33.33%, 41.00%, and 12.46% of questions, respectively, through world knowledge, answer-choice structure, or frame-level cues that allow models to answer correctly without engaging temporal visual evidence. Requiring temporal grounding---both correct answers and temporal localization---exposes a wide gap between answering questions and locating supporting evidence. To address these limitations, we introduce TGVMME, a temporally grounded benchmark with 1,500 questions requiring both answer correctness and temporal localization. Using TGVMME to analyze reasoning models, we find that inference-time reasoning yields small or mixed changes under sparse sampling and grows with frame sampling density across evaluated model families. On existing benchmarks, reasoning gains concentrate on detected shortcut questions in aggregate: +3.99 percentage points compared with -2.84 points on the remaining questions, a +6.83-point paired contrast with a 95% confidence interval of [+5.68, +7.98]. Finally, for Qwen3-VL on TGVMME, raising frame sampling density from 0.2 to 1 frame per second yields +19.84 answer-accuracy points, compared with +1.44 points from enabling reasoning at 1 frame per second, demonstrating the value of frame-efficient architectures and grounded video evaluation.",
+    "authors": [
+      "Zhuohao Yu",
+      "Yu Zhou",
+      "Zhecan Wang",
+      "Rui Sun",
+      "Kai-Wei Chang",
+      "Nanyun Peng"
+    ],
+    "categories": [
+      "cs.CV",
+      "cs.CL",
+      "cs.LG"
+    ],
+    "primary_category": "cs.CV",
+    "submitted": "2026-12-03T02:42:37Z",
+    "updated": "2026-12-03T02:42:37Z",
+    "comment": "Accepted at NeurIPS 2026",
+    "pdf_url": "https://arxiv.org/pdf/2612.04859"
+  },
+  "source_quality": "latex",
+  "figures": [
+    {
+      "number": 1,
+      "file": "figures/fig01.png",
+      "original_ref": "figures/taxonomy-camera-ready",
+      "caption": "When video benchmarks test everything except videos. Shortcut taxonomy across video benchmarks, spanning text-only shortcuts (world knowledge and answer-choice structure) and frame-level shortcuts (persistent details and superficial recognition). Donut charts summarize unique questions with one or multiple detected shortcut routes across VideoMME, Video-MMMU, and LVBench (Table)",
+      "label": "fig:taxonomy_distribution",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 2,
+      "file": "figures/fig02.png",
+      "original_ref": "figures/pipeline-camera-ready",
+      "caption": "construction pipeline. Temporal video grounding annotations from TVGBench are expanded into multiple-choice questions paired with their reference time ranges through video-conditioned question generation and multi-stage quality control, producing items that require both answer correctness and temporal localization",
+      "label": "fig:tgmme_overview",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 3,
+      "file": "figures/fig03.png",
+      "original_ref": "figures/visual-token-projection.pdf",
+      "caption": "Uncapped visual-token demand across video benchmarks. Curves extrapolate constant-resolution token demand from a 0.1 FPS reference and highlight projected per-question token budgets at 1 FPS, illustrating why fixed frame caps yield sparse effective coverage on long videos",
+      "label": "fig:fps_token_motivation",
+      "converted": true,
+      "source_format": "pdf"
+    },
+    {
+      "number": 4,
+      "file": "figures/fig04.png",
+      "original_ref": "figures/output-token-length-vs-fps.png",
+      "caption": "Generated output length across thinking modes and frame budgets. Thinking-enabled runs produce markedly longer reasoning traces when visual evidence is removed or sparse and shorten as frame density increases (axis labels ``No Vision'' and ``0 FPS'' denote black-video and two-endpoint controls)",
+      "label": "fig:output_tokens",
+      "converted": true,
+      "source_format": "png"
+    },
+    {
+      "number": 5,
+      "file": "figures/fig05.png",
+      "original_ref": "figures/inference-time-vs-fps.png",
+      "caption": "Measured per-question inference time across frame budgets on VideoMME. Extended reasoning traces under sparse visual input increase decoding time, so sparser video input can incur higher end-to-end latency than 1 FPS evaluation",
+      "label": "fig:wall_clock",
+      "converted": true,
+      "source_format": "png"
+    }
+  ],
+  "signals": {
+    "github_url": null,
+    "project_page": null,
+    "huggingface": false,
+    "hf_upvotes": 0,
+    "hf_lookup_ok": true,
+    "affiliations": []
+  },
+  "notes": []
+}

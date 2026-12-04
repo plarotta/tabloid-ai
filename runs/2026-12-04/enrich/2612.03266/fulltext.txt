@@ -1,0 +1,179 @@
+## Introduction
+
+Clinicians rarely arrive at the bedside to find a curated vignette containing every decisive measurement. A physician's primary cognitive work is deciding which tests to order, which chart channels to inspect, and what evidence to acquire under uncertainty and cost: every diagnostic order operationalizes a clinical hypothesis. Most medical benchmarks instead supply a pre-assembled complete chart up front, implicitly leaking which variables matter and short-circuiting clinical reasoning. This complete-chart shortcut creates the widest gap between benchmark scores and deployment: agents that effortlessly grade pre-supplied labs frequently fail to order the decisive test or overspend on uninformative queries.
+
+The gap widens when diagnostic inquiry must close the loop into EHR execution---most stringently in inpatient standing-order reassessment, where active prescriptions (e.g., scheduled electrolyte replacement) must be revisited as repeat labs post asynchronously. Neither notes nor final database diffs resolve accountability here. First, a fluent note implies neither execution nor grounding: an agent may propose a change without committing an order, or sign a note citing a stale prior lab. Second, deliberate continuation of an active prescription and an abandoned or validation-rejected session leave identical orders on disk (Figure). Third, order-change counts alone cannot show whether a mutation followed reading newly posted results.
+
+Recent benchmarks advance either interactive diagnostic inquiry or instruction-given EHR tool and GUI execution. Yet existing suites evaluate inquiry without persistent standing-order ledgers, or test GUI/API workflows on pre-specified instructions without unprompted test selection or paired report visibility (Table). Strong scores on complete-chart or prompted tasks thus mask severe failures in test selection, information valuation, live EHR form commitment, and post-training transfer.
+
+We present DoctorGym, an executable benchmark and RL environment auditing the clinical loop from autonomous inquiry to verified order state. DoctorGym pairs a 10-track frozen suite (19,297 instances; 4,888 source-distinct verified patient keys across MIMIC-IV, eICU, and CheXpert, plus OpenI and AbdomenAtlas) with controlled standing-order replay across three synchronized interfaces---Model Context Protocol (MCP) tools, a semantic browser adapter, and native pixel-level OpenEMR 8.5.0---backed by an independently verifiable transaction ledger:
+ 1pt 0pt 3pt
+ - Closed-Loop Benchmark & Four-Stage Audit: We formalize inquiry and standing-order reassessment across four independently verified stages (Acquire, Document, Commit, Ledger) under pre-release replay and counterfactual post-release report masking across MCP, semantic DOM, and OpenEMR pixel interfaces.
+ - Direct Evidence of the Complete-Chart Shortcut: Across ten evaluations, six frontier models saturating at 99.6--100% (227--228/228) on pre-supplied labs diverge by 42 points on unprompted autonomous workups for the same 228 patients (46.9--89.0%, 107--203/228), span 20--90% in OpenEMR 8.5.0, and trail a zero-query prior on cost-penalized inquiry.
+ - Causal & Interface Failure Dissection: Matched pre-release and 192-session post-release studies show identical order-change counts (8/16 vs.\ 8/16) conceal fivefold gaps in grounded closure (2/16 vs.\ 10/16) and stale-value citations, while coordinate, UI-feedback, and schema fixes separate interface friction from decision errors.
+ - Patient-Paired Post-Training Audit: Evaluating Qwen3.5-4B across Base, multi-task SFT, and ledger-rewarded veRL GRPO (3,984 instances/checkpoint, zero patient overlap) reveals that SFT improves workup completion (+9 patients) while degrading supplied-evidence grading ($-8$ patients), with only 1 of 23 newly completed cases gaining both.
+
+## Related Work
+
+Interactive Clinical Inquiry and Longitudinal Reasoning.
+Sequential clinical benchmarks increasingly move beyond static question answering toward multi-step evidence acquisition. AgentClinic and SDBench evaluate iterative history-taking and test ordering in simulated consultations, while MMedAgentBench and MedCPEnv jointly score staged diagnostic accuracy, treatment selection, and examination costs. GPAgentBench-2K varies available clinical actions on fixed outpatient cases and evaluates RL policies, whereas ClinEnv, ClinVerse, CHD-Bench, and ICUWorld model multi-stage workups, interactive cardiac imaging, and longitudinal ICU alerting. While these environments establish rigorous standards for diagnostic inquiry, they evaluate decisions primarily as text selections or stateless predictions rather than executable transactions against an active prescription ledger.
+
+ Executable EHR Environments and Clinical Computer-Use Agents.
+A parallel line of work grounds agents in live or virtual software systems. MedAgentBench evaluates physician-authored tasks via FHIR APIs, and PhysicianBench highlights discrepancies between clinical notes and placed EHR orders. EHR-Complex diagnoses silent reasoning errors in clinical database queries, while HealthAdminBench, SimEHR, MedCUA-Bench, and MedUIGym benchmark screenshot-based computer-use agents (CUAs) and tool-GUI hybrids across administrative and clinical workflows. DoctorGym bridges inquiry benchmarks and executable EHR environments (Table): by holding patient state and prior orders fixed while varying asynchronous report disclosure and interface modality (MCP, semantic DOM, and native OpenEMR 8.5.0), DoctorGym pinpoints whether failures arise in acquiring evidence, citing current findings, navigating UI controls, or committing order transactions.
+
+## Multi-Track Clinical Suite and Patient Isolation
+
+DoctorGym is organized around a frozen 10-track evaluation registry totaling 19,297 instances (Appendix Table), designed to pair broad component coverage with controlled end-to-end encounter replay. Eight tracks carry verified source-level patient identifiers, comprising 5,337 instances across 4,888 distinct patient keys within their respective source namespaces; the remaining 13,960 instances evaluate cross-modal radiology report retrieval on OpenI (3,826 study groups) and 3D anatomical localization on AbdomenAtlas (10,134 CT volumes). Whenever the same patient is evaluated across multiple checkpoints, interfaces, or report-visibility arms, patient identity remains locked as a single paired statistical unit.
+
+Across interactive and predictive tracks, DoctorGym spans four complementary clinical regimes:
+ 1pt 0pt 3pt
+ - Timed Reassessment & Autonomous Workup ($N=228$): Drawn from 2,193 time-stamped MIMIC-IV inpatient episodes partitioned by patient into Train (1,763), Dev (202), and Test (228; including a 12-case stratified pilot). Across the 228 test patients---57 whose repeat potassium crossed a severity boundary and 171 who remained stable---we pair supplied-evidence grading against autonomous workup (selecting a non-potassium initial test ends the episode before a target return arrives).
+ - Cost-Penalized Inquiry (eICU, $N=300$) & 24-Hour ICU Rounds ($N=100$): The eICU track spans 300 stays across five ICU tracks with 6 paid query choices ($0.01$/query) and 7 calibrated risk updates (3,900 steps/model). The 24-hour ICU track evaluates 100 MIMIC-IV stays across six 4-hour rounds (600 rounds over shock, respiratory failure, acute kidney injury, and stable controls), withholding SOFA scores and scoring budgeted channel queries, syndrome F1, timely warning, and escalation.
+ - Multimodal Radiology & Lab Forecasting: Covers five-pathology chest radiograph classification and edema detection on 234 CheXpert films (200 patients), potassium trend forecasting ($N=335$), and 2,303-stay ICU lab-recheck prediction.
+ - Native Two-Round OpenEMR ($N=10$) & Standing-Order Cohort ($N=48$): Evaluates 10 held-out charts in live OpenEMR 8.5.0 via dual-role coding and pixel CUA actions (40-turn cap). For standing-order causal auditing, filtering MIMIC-IV windows for active scheduled potassium chloride prescriptions started before lab release (excluding one-time doses, prior edits, and ambiguous timestamps) yields 48 distinct patients (2 historical additions, 46 unchanged): 16 primary factorial replay patients and 32 disjoint single-call reserve patients.
+
+## Three Interfaces, One Order-Transaction Model
+
+To separate reasoning failures from UI friction, DoctorGym binds three agent interfaces to one SQLite order-ledger state machine:
+(i) an MCP tool server exposing typed actions;
+(ii) a semantic browser adapter addressing named DOM inputs and buttons; and
+(iii) a native OpenEMR 8.5.0 pixel CUA receiving authenticated $1440 960$ screenshots and acting via coordinates, keys, and scroll.
+All three enforce identical observation cutoffs---distinguishing collection time from chart-posting time---and identical call caps (one structured/semantic call can set multiple fields requiring several pixel actions).
+
+In pre-release chronological replay, sessions start before the repeat result exists: the agent records an initial assessment, orders a test, advances past release, inspects returned reports (unrecorded tests return missing-result status), signs a note, and commits an order decision. In post-release counterfactual replay, we restore the exact encounter state right after report posting under two arms: Disclosed (the new lab row is visible upon opening reports) and Masked (identical interim history, new report row withheld).
+
+## Four-Stage Closed-Loop Verification
+
+DoctorGym audits four sequential state transitions per session:
+(1) Acquire: whether the target post-release report was delivered;
+(2) Document: whether an accepted signed note recorded the exact released value and source ID (or unavailability in the Masked arm);
+(3) Commit: whether a valid order action (maintain, defer, add, replace, or discontinue, with active target-ID checks) was submitted; and
+(4) Ledger: independent database readback separating active mutations (Write) from explicit continuations.
+In the Disclosed arm, evidence-grounded closure (Close) requires report delivery before commitment, a verified signed reading and source, a submitted decision matching the signed plan, and clean termination.
+
+## Multi-Track Benchmark Results
+
+Complete-Chart Shortcuts and the Under-Ordering Mechanism.
+Comparing pre-supplied grading against unprompted test selection on the exact same 228 MIMIC-IV patients directly exposes the complete-chart shortcut (Table, Figure a). When baseline and repeat potassium values are pre-supplied, all six frontier models (GPT-6.1 Sol, Kimi K3, DeepSeek V4.1 Flash, Claude Sonnet 5.5, Gemini 3.5 Flash, and GLM 5.3 Flash) saturate at 227--228/228 (99.6--100%), matching a deterministic threshold rule (228/228). Yet on the exact same 228 patients under autonomous workup, completions span nearly a twofold range from 107/228 (46.9%, Gemini) and 118/228 (51.8%, DeepSeek) to 203/228 (89.0%, Kimi), with GPT-6.1 Sol at 146/228 (64.0%). Decomposing initial actions reveals why: 92--100% of frontier workup failures stem from premature defer decisions (Gemini 121/121, Kimi 25/25, DeepSeek 105/110, GPT 78/82, Claude 66/69, GLM 68/72) rather than ordering a wrong test, while Kimi trades higher completion for 59 additional orders (vs.\ 20 for Gemini)---exposing an under-ordering vs.\ over-testing trade-off that complete-chart evaluation completely hides.
+
+ Uncalibrated Inquiry, ICU False Alarms, and OpenEMR Reasoning Gaps.
+No frontier model dominates across all tracks (Table). On 300-stay eICU inquiry (Figure b), a zero-query baseline predicting $p=0.30$ achieves a net return of 0.8060, outperforming every evaluated model (0.5151--0.6901). Worse still, for all six frontier models, final-step Brier score is higher than episode-mean Brier (DeepSeek $0.282 0.323$, GPT $0.337 0.353$, Claude $0.390 0.429$, Kimi $0.407 0.432$, Gemini $0.410 0.470$, GLM $0.446 0.458$): spending 1.35--4.75 paid queries per stay actually accompanies late-step overconfidence rather than calibrated updating. Similarly, on 24-hour ICU rounds (DeepSeek leads at 0.5323), all six frontier models suffer severe false-alarm bias on stable stays (specificity 5.3--21.1%). On imaging, Gemini 3.5 Flash leads five-pathology chest radiograph F1 (0.7123), edema F1 (0.7329), and potassium trend F1 (0.4555). Finally, on native OpenEMR 8.5.0, GPT-6.1 Sol and Kimi K3 both complete 9/10 two-round encounters (whereas Gemini 3/10 and GLM 2/10 exhaust the 40-turn budget), yet Kimi's Round-2 rationale subscore is only 0.125 vs.\ 0.375 for GPT-6.1 Sol (Appendix Figure), showing that completing GUI navigation does not guarantee sound reassessment reasoning.
+
+## Identical Order Mutation Counts Conceal Unretrieved Evidence
+
+To test whether final order changes reflect genuine evidence use, we ran Qwen3.6-27B and Qwen3.8-27B from the pre-release baseline on the 16 standing-order patients via MCP under identical decoding budgets (FP8, greedy decoding, thinking disabled, 20-call cap, 512 tokens/call). At the aggregate transaction level, the two checkpoints look indistinguishable: both submit decisions for all 16 patients, both modify active orders in 8/16 patients (7 shared, 1 unique to each; Appendix Figure), and both consume nearly identical call budgets (99 vs.\ 103 calls; Table).
+
+DoctorGym's stage audit reveals a sharp underlying divergence. Qwen3.6-27B ordered and retrieved the repeat potassium panel in only 2/16 patients, whereas Qwen3.8-27B retrieved it in 10/16. Consequently, only 1 of 8 order mutations under Qwen3.6-27B occurred after reading the new result, compared with 4 of 8 under Qwen3.8-27B (2/16 vs.\ 10/16 evidence-grounded closures). Even more strikingly, in 12 of 14 unretrieved encounters for Qwen3.6-27B (and 5 of 6 for Qwen3.8-27B), the agent signed a structured note citing a plausible potassium value copied from an earlier baseline lab row that differed from the actual repeat result. Evaluating final order diffs or note fluency alone would misclassify these ungrounded mutations as informed clinical updates.
+
+## Interface Disclosure Factorial Analysis
+
+We next isolated post-release execution by crossing two model scales (Qwen3.5-4B and Qwen3.5-27B), all three interfaces, and both report conditions (Disclosed vs.\ Masked), totaling 192 independent sessions on the 16 standing-order patients (Table; paired write partitions in Appendix Table). Figure maps each disclosed session to its first unmet requirement, revealing that scale and interface shift the failure locus rather than uniformly solving the workflow:
+ 1pt 0pt 3pt
+ - Acquisition vs.\ Commitment Reversal: On Semantic DOM, 4B opens the report and signs the exact value and source in all 16/16 patients, yet 12/16 stall at order submission (4/16 closed). Conversely, 27B submits a decision in all 16/16 semantic sessions, but skips opening the report in 9/16 cases (5/16 closed).
+ - Plan--Submission Mismatch and Masking Invariance: On MCP, 27B retrieves 14/16 reports and submits 16/16 decisions (11/16 closed), yet 3 patients exhibit a contradiction between the signed plan and submitted transaction. Across Disclosed vs.\ Masked MCP arms, 27B modifies 4/16 orders in both (3 shared, 1 Disclosed-only, 1 Masked-only; paired $ = 0.0$ pp, 95% CI $[-18.75, 18.75]$).
+ - Native Pixel Bottleneck: Under uncalibrated absolute-pixel instructions, both 4B and 27B score 0/16 across every stage in OpenEMR, exhausting all 320 calls without opening a report.
+
+## Diagnostic Interface and Validator Interventions
+
+Preserving deterministic replay states enabled three controlled interface repairs holding weights, prompts, cohorts, and 20-turn budgets fixed (Figure, bottom; Appendix Tables --):
+ 1pt 0pt 3pt
+ - Coordinate Grounding & UI Feedback (Native 27B): A synthetic three-control probe showed that Qwen3.5-27B emits normalized $[0, 1000]$ coordinates (recovering 3/3 targets). Applying normalized mapping on the 16 disclosed encounters raised OpenEMR report delivery from 0/16 to 16/16 and signed notes to 4/16, with replay reproducing 16/16 final ledgers; 7 patients sent 86 rejected empty-body signature clicks and the 4 signers spent 34 remaining steps clicking the disabled sign button. Adding inline field feedback and post-signature cues raised signed notes from 4/16 to 7/16 and accepted submissions from 0/16 to 6/16 (all explicit continuations; 0/16 grounded closures).
+ - Inactive-Field Schema Tolerance (Structured 4B): On MCP (108 rejections) and Semantic DOM (67 rejections), 4B selected maintain while leaving target-order fields populated. Clearing inactive fields upon explicit maintain/defer---matching native HTML behavior---recovered +11/16 continuation submissions on both interfaces (Semantic: $4 15/16$ submitted, $4 14/16$ closed; MCP: $2 13/16$ submitted, $1 10/16$ closed) while cutting calls by 45% ($266 146$) and 44% ($191 107$).
+ - Targeted Discontinuation Syntax (Fixed-Evidence 27B): In single-call controls (Appendix Table), 27B issued 5 targeted discontinuations omitting redundant replacement text; relaxing that check raised accepted submissions from 11/16 to 16/16 and order mutations from 0/16 to 5/16 with zero extra calls.
+
+## Small-Model Post-Training and Transfer
+
+Multi-Task SFT and Ledger-Rewarded GRPO.
+Finally, we investigated whether post-training a compact model on verified decisions transfers to end-to-end clinical workflows. Starting from Qwen3.5-4B (after 40 initial mixed warm-up steps) with rank-16 LoRA adapters on query and value projections, we ran 64 multi-task SFT steps over 256 demonstrations across six task groups (including 40 radiographs and 62 medication trajectories: 25 ledger-verified 9B-teacher traces and 37 historical transactions). We then applied veRL to run Group Relative Policy Optimization (GRPO) for 18 steps across 72 saved training states (4 rollouts per state; 36 balanced maintain/add/revise medication states and 36 retention states), assigning $+1$ for matching the reference transaction with verified closure, $-1$ for mutating an order when the reference maintained, and $0$ otherwise. A strict source-key audit confirmed zero patient overlap between all 198 unique training patient keys and the 3,984 evaluation instances scored per checkpoint.
+
+ Autonomous Test Selection Decouples from Complete-Chart Grading.
+Pairing Base, SFT, and SFT+GRPO by patient key across all 228 timed-reassessment cases shows that deciding what to order and grading a complete chart are distinct capabilities (Table, Figure):
+ 1pt 0pt 3pt
+ - Asymmetric Cross-Task Transfer: SFT raises autonomous workup completion from 153 to 162/228 ($+23/-14$; net $+9$), yet reduces supplied-evidence joint grading on the same patients from 162 to 154/228 ($+10/-18$; net $-8$). Workup gain exceeds grading gain by +7.46 pp (paired 95% CI $[0.44, 14.47]$), and among 23 newly completed workups, only 1 patient also gained correct grading (18 unchanged, 4 lost). Stratified counts (Appendix Table) show gains come entirely from the 171 stable patients ($105 116$) while threshold-crossing cases dip ($48 46$).
+ - Decision-Node RL vs.\ GUI Friction: Decision-state GRPO retains edema gains ($0.6563 0.7077$ F1) without net gains over SFT on workups ($162 161$; $+6/-7$) or 24-hour ICU ($0.3740 0.3564$; Appendix Figure), and all three 4B checkpoints complete 0/10 autonomous OpenEMR cases. Under a stage-routed OpenEMR navigator, Base and SFT finish 9/10 and 10/10 workflows yet select the right Round-2 order in only 2/10 cases---separating GUI navigation barriers from downstream clinical decision errors.
+
+## Conclusion
+
+A physician's central cognitive work is deciding which tests to order and which evidence to acquire; evaluating agents on pre-assembled complete charts short-circuits that reasoning and masks the largest gap between benchmark accuracy and clinical deployment. Across 10 tracks, 6 frontier models, 192 factorial interface sessions, and 3 post-training checkpoints, DoctorGym pairs autonomous inquiry and encounter replay with four-stage ledger verification to separate test-selection failures, uncalibrated query spending, stale-value citations, interface friction, and inquiry--grading decoupling.
+
+## Limitations
+
+First, while DoctorGym's component registry spans 19,297 instances and 4,888 verified source patient keys, our controlled multi-interface standing-order cohort focuses on 48 rigorously filtered potassium replacement encounters (16 factorial multi-turn replay patients and 32 single-call reserve patients) containing few historical prescription additions within the observation window. Patient-level bootstrap intervals quantify sampling variability across these assessed cohorts rather than generalization across external hospital systems, alternative drug classes, or multiple training seeds. Second, the coordinate normalization, UI feedback, and schema tolerance experiments in Section 5.3 were designed after inspecting initial trace failures and therefore serve as controlled diagnostic ablations rather than pre-registered model comparisons. Third, retrospective hospital replay reconstructs time-gated observations from the recorded course of care without simulating counterfactual physiological responses to altered treatments; accordingly, our standing-order metrics audit causal evidence grounding, documentation accuracy, and transaction execution rather than adjudicating discretionary clinical optimality when multiple regimens are medically defensible. Fourth, within inpatient order reassessment, verified same-stay raw chest radiographs were available for a four-case diagnostic probe (where image exposure altered prior-film descriptions in 3/4 cases without changing test orders), so broader multimodal perception is evaluated primarily through dedicated CheXpert, OpenI, and AbdomenAtlas tracks.
+
+## Ethical Considerations
+
+All clinical environments and order ledgers in DoctorGym operate strictly as isolated research simulations and must not be connected to live hospital prescribing systems. Underlying clinical cohorts derive from credentialed de-identified research databases---MIMIC-IV, eICU, and CheXpert ---alongside public imaging benchmarks, accessed in full compliance with PhysioNet Data Use Agreements. No raw patient records, hospital-linked trajectories, patient-key mappings, or patient-trained model weights are included in the public release. Instead, our open-source package (Apache-2.0 for code; CC BY 4.0 for the manuscript and aggregate tables) provides synthetic clinical encounters that exercise all three interfaces (MCP, semantic DOM, and OpenEMR 8.5.0) and all four verification stages, together with aggregate result tables and reproducible scoring and training pipelines for credentialed researchers.
+
+ references
+
+ [
+
+## Benchmark Inventory, Scoring Formulas, and Model Configurations
+
+4pt table Frontier and standalone local baseline configurations on shared component panels. eICU: 300-stay cost-adjusted net return; ICU: 100-stay 24-hour multi-organ composite; CXR: 234-film five-pathology macro-F1; Workup: 228-patient autonomous workup completions; EHR / Partial: two-round completions and mean rubric score on 10 native OpenEMR 8.5.0 encounters..8].65 3pt table @ lrr@ Source & Instances & Patient keys 
+ CheXpert films & 234 & 200 
+eICU episodes & 2,465 & 2,385 
+MIMIC instances & 2,638 & 2,303 
+ [3pt]
+OpenI report groups & 3,826 & --- 
+AbdomenAtlas volumes & 10,134 & --- 
+ Frozen 10-track registry inventory. eICU comprises five critical-care unit/order tracks and MIMIC-IV comprises two predictive tracks; OpenI and AbdomenAtlas evaluate study-level retrieval and 3D CT localization without patient-level linkage keys..65 
+
+ Task-Specific Scoring Formulations.
+In the 300-episode interactive eICU track, each episode spans 6 inquiry opportunities and 7 risk forecasts $p_1,,p_7 [0,1]$ against binary repeat-intervention ground truth $y \0,1$; cost-adjusted net return is $1 - 17 _t=1^7 (p_t - y)^2 - 0.01\,q$, where $q \0,,6$ is the number of paid queries. In the 24-hour multi-organ ICU track (100 test stays $ $ 6 four-hour rounds), the composite score combines pooled round-level six-class syndrome macro-F1 (weight $0.35$), timely deterioration warning F1 ($0.25$), escalation accuracy ($0.20$), and probability calibration ($0.20 (0, 1 - 2\,Brier)$), multiplied by the evidence-grounding rate, penalized by $0.005 (0, q - 6)$ for excess channel queries $ q$ per stay, and floored at zero. Five-pathology CheXpert classification averages binary macro-F1 equally across atelectasis, cardiomegaly, consolidation, edema, and pleural effusion.
+
+On the two large-scale non-consultative imaging tracks in Table, OpenI evaluates exact multi-view image-to-report retrieval across 3,826 study groups (3,064 unique report texts; BioViL-T achieves Recall@1 of $0.0052$ and Recall@10 of $0.0332$ vs.\ $0.0003$ random Recall@1), while AbdomenAtlas evaluates 3D liver-mask point localization across 10,134 CT volumes (spatial center prior $0.4630$; local Hounsfield-density rule $0.8420$, counting 202 registration failures as misses).
+
+ Model Serving and Decoding Protocols.
+Table lists the primary reasoning-effort settings for all six frontier services alongside standalone local Qwen3.5-4B/9B baselines. For single-letter discrete choice steps in chest radiograph and eICU panels, clients request low effort for Kimi K3, none for DeepSeek V4.1 Flash and GLM 5.3 Flash, and default for the remaining services; GLM 5.3 Flash automatically falls back from max to high when upstream max reasoning exceeds per-turn latency thresholds. In Table (main text), all three Qwen3.5-4B post-training columns (Base, SFT, SFT+GRPO) use identical greedy decoding ($temperature=0$, thinking disabled, 4,096 max tokens for open-ended actions and 1,024 for single-letter prompts) to guarantee a strictly controlled training comparison. Table additionally archives five local 27B serving configurations on the 228-patient supplied-evidence benchmark, retaining malformed outputs in the denominator..65 3pt table @ llrr@ Checkpoint & Thinking & Both correct & Failed 
+ Qwen3.5-27B & off & 220 & 0 
+Qwen3.6-27B & off & 220 & 1 
+Qwen3.6-27B & on & 192 & 36 
+Qwen3.8-27B & off & 161 & 65 
+Qwen3.8-27B & on & 222 & 6 
+ Archived local 27B configurations on 228-patient supplied-evidence grading. Failed counts malformed or truncated outputs retained in the $N=228$ denominator..65
+
+## Executable Public Fixture and Standing-Order Replay Controls
+
+Public Synthetic Verification.
+To enable immediate credential-free verification of the environment, the open-source code release ships four synthetic clinical encounters (three diagnostic ordering scenarios covering routine returns, unavailable tests, and repeat testing, plus one standing-order potassium reassessment). In the synthetic reassessment fixture, a patient with an active potassium chloride order and prior baseline value of $3.3 mmol/L$ receives a post-release repeat measurement of $4.6 mmol/L$ in the Disclosed arm and an empty report row in the Masked arm. Running scripts/verify_public_preview.py --interfaces exercises both visibility arms end-to-end across MCP and Semantic DOM, while the native OpenEMR runner seeds and verifies the same chart in OpenEMR 8.5.0.
+
+ figure
+ [width=]figures/workflow.pdf
+ Patient-level event overlap in pre-release MCP replay ($N=16$). Each bar partitions the 16 standing-order patients by whether an event was achieved by both 27B checkpoints, only Qwen3.6-27B, only Qwen3.8-27B, or neither. Although both checkpoints modified eight orders, eight patients achieved evidence-grounded closure exclusively under Qwen3.8-27B..65 
+
+ Paired Order Writes and Single-Call Controls.
+Figure illustrates patient-level event overlap in the pre-release MCP comparison from Section 5.1. Table partitions persisted order mutations across Disclosed (D) and Masked (M) arms in the 192-session post-release experiment (Section 5.2), where paired confidence intervals are computed via 4,000 patient-level bootstrap resamples (seed 47). Table reports single-call fixed-evidence controls on both the 16 primary standing-order patients and the 32 disjoint reserve patients (none of whom had a historical order addition in the observation window). Table reports three simple reference comparators fitted on 634 disjoint training stays and evaluated across all 48 standing-order patients..65 3pt table Patient-paired order writes across Disclosed (D) and Masked (M) post-release arms ($N=16$). Each row partitions all 16 patients into four mutually exclusive outcome cells under the original interfaces..65.65 3pt table Single-call fixed-evidence controls on primary ($N=16$) and reserve ($N=32$) cohorts. Counts reflect verified readings, accepted submissions, and persisted order writes under the original validator..65.65 3pt table Historical reference comparators across all 48 standing-order patients. Adds counts matches to the 2 recorded historical additions; Other counts writes among the 46 patients without a recorded change..65 
+
+ [
+
+## Additional Interface Comparisons and Diagnostic Ablations
+
+4pt table @ llrrrrrrr@ & & Evidence and note & Order and closure & 
+ (lr)3-5 (lr)6-8
+Model & Entry & Report & Read & Sign & Submit & Write & Close & Calls 
+ Qwen3.6-27B & MCP & 9 & 9 & 16 & 16 & 2 & 9 & 64 
+Qwen3.6-27B & Semantic & 8 & 8 & 16 & 16 & 2 & 8 & 61 
+Qwen3.6-27B & Native & 15 & 0 & 0 & 0 & 0 & 0 & 320 
+ [3pt]
+Qwen3.8-27B & MCP & 15 & 15 & 16 & 16 & 1 & 14 & 83 
+Qwen3.8-27B & Semantic & 15 & 15 & 16 & 16 & 1 & 15 & 70 
+Qwen3.8-27B & Native & 16 & 1 & 1 & 1 & 0 & 0 & 317 
+ Post-release cross-interface comparison of Qwen3.6-27B and Qwen3.8-27B ($N=16$ patients per row). Evaluated from identical post-release disclosed states under a 20-call budget per patient; calls are summed across all 16 patients..9]
+
+ 27B Cross-Interface Scaling and Form Ablations.
+On the same 16 post-release disclosed encounters, upgrading from Qwen3.6-27B to Qwen3.8-27B increases evidence-grounded closures from 9/16 to 14/16 on MCP and from 8/16 to 15/16 on Semantic DOM, while native pixel-GUI closure remains 0/16 for both checkpoints (Table; Qwen3.8-27B's single native signature and single native submission occurred on different patients). Tables and provide complete stage counts for the structured inactive-field validation ablation (Qwen3.5-4B) and native OpenEMR coordinate-plus-feedback ablation (Qwen3.5-27B) analyzed in Section 5.3..65 3pt table Structured inactive-field validation ablation on Qwen3.5-4B ($N=16$). Clearing inactive target fields upon explicit maintain/defer recovers 11 continuation submissions per interface while reducing total calls..65.65 3pt table Native OpenEMR 8.5.0 post-signature feedback ablation on Qwen3.5-27B ($N=16$). Both arms use normalized $[0,1000]$ coordinates under a 20-turn per-patient limit (320 total calls)..65 
+
+ [
+
+## Post-Training Hyperparameters, Stratified Transfer, and OpenEMR Breakdown
+
+figure
+ [width=]figures/transfer.pdf
+ Patient-paired post-training effect sizes with 95% percentile bootstrap intervals (4,000 resamples). Left: percentage-point differences on the shared 228-patient cohort. Right: composite score differences on the 100-stay 24-hour ICU cohort..65 
+ figure
+ [width=]figures/profiles.pdf
+ Native OpenEMR 8.5.0 execution efficiency and Round-2 decision breakdown ($N=10$ held-out encounters). (a) Mean model turns against rubric partial score (marker area scales with two-round completions out of 10; vertical line marks the 40-turn cap). (b) Round-2 choice vs.\ evidence-rationale subscores across frontier models, showing that completing GUI navigation (Kimi, 9/10) does not guarantee grounded Round-2 clinical rationales (0.125 vs.\ 0.375 for GPT-6.1 Sol)..8]
+
+ Training Configuration and Stratified Outcomes.
+Multi-task SFT used a learning rate of $2 10^-5$ with batch size 4 for 64 steps; veRL GRPO used a learning rate of $5 10^-6$ with 4 states per batch and 4 rollouts per state for 18 steps (both seeded at 47 and evaluated from standalone HuggingFace-format weight exports). Figure displays paired bootstrap confidence intervals across endpoints, Figure decomposes native OpenEMR 8.5.0 turn budgets and Round-2 reasoning subscores, and Table stratifies 228-patient outcomes by whether the patient's true serum potassium crossed a biochemical grade boundary (171 stable vs.\ 57 changed)..65 3pt table Stratified 228-patient counts across Qwen3.5-4B post-training checkpoints. Stable ($N=171$) and Changed ($N=57$) strata are defined by reference baseline-to-repeat potassium categories..65

@@ -1,0 +1,349 @@
+{
+  "timing": "estimated",
+  "duration_seconds": 267.7,
+  "scene_count": 29,
+  "average_scene_seconds": 9.23,
+  "note": "Editing heuristics, not an audience-retention score. Estimated timing uses 2.4 words/s.",
+  "scenes": [
+    {
+      "part": "2612.02380",
+      "scene": "s1",
+      "beat": "hook",
+      "visual": "title_card",
+      "start_seconds": 0.0,
+      "duration_seconds": 8.3,
+      "timing": "estimated",
+      "words": 18
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s2",
+      "beat": "hook",
+      "visual": "result_callout",
+      "start_seconds": 8.3,
+      "duration_seconds": 4.233,
+      "timing": "estimated",
+      "words": 8
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s3",
+      "beat": "context",
+      "visual": "bullet_slide",
+      "start_seconds": 12.533,
+      "duration_seconds": 4.933,
+      "timing": "estimated",
+      "words": 11
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s4",
+      "beat": "context",
+      "visual": "result_callout",
+      "start_seconds": 17.467,
+      "duration_seconds": 8.267,
+      "timing": "estimated",
+      "words": 19
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s5",
+      "beat": "mechanism",
+      "visual": "bullet_slide",
+      "start_seconds": 25.733,
+      "duration_seconds": 4.933,
+      "timing": "estimated",
+      "words": 11
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s6",
+      "beat": "mechanism",
+      "visual": "result_callout",
+      "start_seconds": 30.667,
+      "duration_seconds": 10.767,
+      "timing": "estimated",
+      "words": 25
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s7",
+      "beat": "evidence",
+      "visual": "figure",
+      "start_seconds": 41.433,
+      "duration_seconds": 8.617,
+      "timing": "estimated",
+      "words": 19
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s8",
+      "beat": "evidence",
+      "visual": "figure",
+      "start_seconds": 50.05,
+      "duration_seconds": 7.017,
+      "timing": "estimated",
+      "words": 16
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s9",
+      "beat": "evidence",
+      "visual": "figure",
+      "start_seconds": 57.067,
+      "duration_seconds": 10.35,
+      "timing": "estimated",
+      "words": 24
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s10",
+      "beat": "caveat",
+      "visual": "result_callout",
+      "start_seconds": 67.417,
+      "duration_seconds": 9.1,
+      "timing": "estimated",
+      "words": 21
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s11",
+      "beat": "payoff",
+      "visual": "result_callout",
+      "start_seconds": 76.517,
+      "duration_seconds": 11.183,
+      "timing": "estimated",
+      "words": 26
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s1",
+      "beat": "hook",
+      "visual": "title_card",
+      "start_seconds": 87.7,
+      "duration_seconds": 11.217,
+      "timing": "estimated",
+      "words": 25
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s2",
+      "beat": "context",
+      "visual": "result_callout",
+      "start_seconds": 98.917,
+      "duration_seconds": 7.5,
+      "timing": "estimated",
+      "words": 18
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s3",
+      "beat": "context",
+      "visual": "result_callout",
+      "start_seconds": 106.417,
+      "duration_seconds": 8.333,
+      "timing": "estimated",
+      "words": 20
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s4",
+      "beat": "mechanism",
+      "visual": "figure",
+      "start_seconds": 114.75,
+      "duration_seconds": 9.583,
+      "timing": "estimated",
+      "words": 23
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s5",
+      "beat": "mechanism",
+      "visual": "figure",
+      "start_seconds": 124.333,
+      "duration_seconds": 12.083,
+      "timing": "estimated",
+      "words": 29
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s6",
+      "beat": "evidence",
+      "visual": "result_callout",
+      "start_seconds": 136.417,
+      "duration_seconds": 13.2,
+      "timing": "estimated",
+      "words": 30
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s7",
+      "beat": "evidence",
+      "visual": "figure",
+      "start_seconds": 149.617,
+      "duration_seconds": 11.633,
+      "timing": "estimated",
+      "words": 26
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s8",
+      "beat": "caveat",
+      "visual": "bullet_slide",
+      "start_seconds": 161.25,
+      "duration_seconds": 8.75,
+      "timing": "estimated",
+      "words": 21
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s9",
+      "beat": "payoff",
+      "visual": "result_callout",
+      "start_seconds": 170.0,
+      "duration_seconds": 8.75,
+      "timing": "estimated",
+      "words": 21
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s1",
+      "beat": "hook",
+      "visual": "title_card",
+      "start_seconds": 178.75,
+      "duration_seconds": 9.967,
+      "timing": "estimated",
+      "words": 22
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s2",
+      "beat": "context",
+      "visual": "bullet_slide",
+      "start_seconds": 188.717,
+      "duration_seconds": 7.017,
+      "timing": "estimated",
+      "words": 16
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s3",
+      "beat": "mechanism",
+      "visual": "figure",
+      "start_seconds": 195.733,
+      "duration_seconds": 9.1,
+      "timing": "estimated",
+      "words": 21
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s4",
+      "beat": "mechanism",
+      "visual": "figure",
+      "start_seconds": 204.833,
+      "duration_seconds": 11.183,
+      "timing": "estimated",
+      "words": 26
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s5",
+      "beat": "mechanism",
+      "visual": "result_callout",
+      "start_seconds": 216.017,
+      "duration_seconds": 7.85,
+      "timing": "estimated",
+      "words": 18
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s6",
+      "beat": "evidence",
+      "visual": "result_callout",
+      "start_seconds": 223.867,
+      "duration_seconds": 12.367,
+      "timing": "estimated",
+      "words": 28
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s7",
+      "beat": "evidence",
+      "visual": "figure",
+      "start_seconds": 236.233,
+      "duration_seconds": 8.267,
+      "timing": "estimated",
+      "words": 19
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s8",
+      "beat": "caveat",
+      "visual": "bullet_slide",
+      "start_seconds": 244.5,
+      "duration_seconds": 9.933,
+      "timing": "estimated",
+      "words": 23
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s9",
+      "beat": "payoff",
+      "visual": "result_callout",
+      "start_seconds": 254.433,
+      "duration_seconds": 13.267,
+      "timing": "estimated",
+      "words": 31
+    }
+  ],
+  "issues": [
+    {
+      "part": "2612.02380",
+      "scene": "s1",
+      "code": "slow_hook",
+      "message": "The hook takes over 7 seconds to land."
+    },
+    {
+      "part": "2612.02380",
+      "scene": "s9",
+      "code": "repeated_layout",
+      "message": "Three identical layouts in a row: vary how the idea is shown."
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s1",
+      "code": "slow_hook",
+      "message": "The hook takes over 7 seconds to land."
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s5",
+      "code": "long_scene",
+      "message": "Over 12 seconds: split the idea or simplify the explanation."
+    },
+    {
+      "part": "2612.00750",
+      "scene": "s6",
+      "code": "long_scene",
+      "message": "Over 12 seconds: split the idea or simplify the explanation."
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s1",
+      "code": "slow_hook",
+      "message": "The hook takes over 7 seconds to land."
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s6",
+      "code": "long_scene",
+      "message": "Over 12 seconds: split the idea or simplify the explanation."
+    },
+    {
+      "part": "2612.02332",
+      "scene": "s9",
+      "code": "long_scene",
+      "message": "Over 12 seconds: split the idea or simplify the explanation."
+    }
+  ]
+}
