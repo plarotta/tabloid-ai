@@ -2362,6 +2362,34 @@ at the end, on success or failure. `pipeline sync --run <id>` replays both,
 the Blender pilot), and `pipeline storage-check` verifies credentials and
 creates the tables.
 
+## D54 - The run dashboard reads the catalogue live, through a Worker connector
+
+Owner, 2026-12-04: the dashboard should read from the run datastores, with live
+runs logging to them "or to some inbetween service". Chosen: the pipeline writes
+to Postgres as it runs, and a Cloudflare Worker on the account that holds R2
+serves it read-only, so no database credential reaches a browser.
+
+- **Live writes.** `pipeline run` records the catalogue when each stage starts,
+  every `storage.live_interval_s` (30 s) while it runs (calls and spend so far,
+  from calls.jsonl), and as it ends. One heartbeat thread per stage, under a
+  lock shared with the main thread's writes. This also merges PR #6's
+  progress.jsonl, which the catalogue already read by name (D53), so stage
+  start, finish, attempts and interruptions reach the database.
+- **The Worker** (`worker/`) has one read-only Postgres login
+  (`dashboard_ro`) and a long random `ACCESS_TOKEN`. Free plan only.
+- **Why a connector.** claude.ai artifact pages run under a CSP that blocks
+  `fetch()` to other hosts, so the page cannot poll the Worker's URL. Pages
+  can call the viewer's claude.ai connectors, so the Worker also speaks MCP
+  (stateless JSON-RPC over POST, no SDK) and is added once as the custom
+  connector "Tabloid runs". The token is in the connector URL's path.
+- **Later.** The owner wants the dashboard on Cloudflare long term. `/api/*`
+  serves the same queries for that; the move is a static page on the Worker
+  behind Cloudflare Access, then the connector and `/mcp` go.
+
+Rejected: a database credential in the page (anyone with the page has it); a
+hosted log service (another account, and costs still live in Postgres);
+Claude republishing snapshots on a schedule (not live, and tokens per refresh).
+
 ## Deferred — not yet decided
 
 All ten stages are built. Nothing below blocks producing an episode; the audit

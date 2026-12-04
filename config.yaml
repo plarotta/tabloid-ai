@@ -299,6 +299,9 @@ storage:
   archive: true
   # Runs, stages, calls and shortlisted papers to Postgres. ~0.1 MB a run.
   database: true
+  # While a stage runs, refresh the catalogue this often (seconds) so the live
+  # dashboard shows spend mid-stage. 0 = only at stage start and end.
+  live_interval_s: 30
   prefix: runs
   # Left out of the archive: the render's scratch frames and its copies of the
   # mp4s already in output/. `--from render` rebuilds both.

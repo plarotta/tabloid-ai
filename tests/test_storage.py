@@ -364,3 +364,35 @@ def test_an_unreachable_neon_host_falls_back_to_https(monkeypatch):
 	conn = db.connect(url)
 	assert conn.kind == "neon-http"
 	conn.close()
+
+
+def test_live_records_at_start_and_on_a_heartbeat_then_stops(run: RunPaths, config: Config):
+	import time
+
+	seen: list[tuple[str | None, str | None]] = []
+
+	class Spy(RunStorage):
+		def conn(self):
+			return object()
+
+		def _record(self, *, status, message, last_stage, push):
+			seen.append((status, last_stage))
+			return "ok"
+
+	config = config.model_copy(
+		update={"storage": config.storage.model_copy(update={"live_interval_s": 0.05})}
+	)
+	storage = Spy(config, run, archive=False, database=True)
+	with storage.live("render"):
+		time.sleep(0.18)
+	after = len(seen)
+	time.sleep(0.12)
+	assert seen[0] == ("running", "render")
+	assert after >= 3  # the start, then at least two beats
+	assert len(seen) == after  # the heartbeat ended with the stage
+
+
+def test_live_is_a_no_op_without_a_database(run: RunPaths, config: Config):
+	storage = RunStorage(config, run, archive=False, database=False)
+	with storage.live("render"):
+		pass

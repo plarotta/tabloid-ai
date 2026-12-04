@@ -1,0 +1,13 @@
+// The live feed for the run dashboard (D54). Free Workers plan: 100k requests a
+// day, 10 ms CPU a request (waiting on Neon does not count).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "tabloid-runs",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-15",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": { "enabled": true }
+	// Secrets, set with `npx wrangler secret put <NAME>` (never in this file):
+	//   DATABASE_URL  connection string of the read-only `dashboard_ro` role
+	//   ACCESS_TOKEN  long random string; the connector URL ends in it
+}
