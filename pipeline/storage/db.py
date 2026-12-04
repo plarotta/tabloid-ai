@@ -245,6 +245,10 @@ def collect(
 		ran = [s["stage"] for s in stages if s["status"] not in ("pending",)]
 		last_stage = ran[-1] if ran else None
 	total = round(sum(c["cost_usd"] for c in calls), 4)
+	# The code that made it: the latest invocation's, since a `--from script`
+	# re-run under newer code rewrites what the episode is (D55).
+	plans = [e for e in raw_events if e.get("event") == "plan"]
+	version = plans[-1] if plans else {}
 	run = {
 		"run_id": run_id,
 		"status": status,
@@ -266,6 +270,8 @@ def collect(
 		"archived_bytes": sum(a.bytes for a in artifacts) if artifacts is not None else None,
 		"started_at": min(starts) if starts else None,
 		"finished_at": max(ends) if ends and status != "running" else None,
+		"pipeline_version": version.get("pipeline_version"),
+		"git_commit": version.get("git_commit"),
 	}
 	art_rows = None
 	if artifacts is not None:
@@ -497,7 +503,7 @@ def write(db, rows: RunRows) -> None:
 	cols = list(run)
 	# A database-only sync passes no archive fields; COALESCE keeps what the
 	# last archive push recorded rather than blanking it.
-	keep = {"archive_uri", "archived_bytes"}
+	keep = {"archive_uri", "archived_bytes", "pipeline_version", "git_commit"}
 	sets = ", ".join(
 		f"{c} = COALESCE(EXCLUDED.{c}, runs.{c})" if c in keep else f"{c} = EXCLUDED.{c}"
 		for c in cols

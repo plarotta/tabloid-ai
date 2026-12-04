@@ -94,7 +94,14 @@ def run(tmp_path: Path) -> RunPaths:
 	]
 	(r / "calls.jsonl").write_text("\n".join(json.dumps(c) for c in calls) + "\n{trunc")
 	events = [
-		{"ts": "2026-12-04T18:28:00+00:00", "invocation": "a", "event": "plan", "stages": []},
+		{
+			"ts": "2026-12-04T18:28:00+00:00",
+			"invocation": "a",
+			"event": "plan",
+			"stages": [],
+			"pipeline_version": "v1.0.0-2-gabc1234",
+			"git_commit": "abc1234def",
+		},
 		{"ts": "2026-12-04T18:28:01+00:00", "invocation": "a", "event": "start", "stage": "fetch"},
 		{"ts": "2026-12-04T18:29:00+00:00", "invocation": "a", "event": "done", "stage": "fetch"},
 		{"ts": "2026-12-04T18:29:01+00:00", "invocation": "a", "event": "start", "stage": "voice"},
@@ -224,6 +231,57 @@ def test_push_is_incremental_and_pull_restores_the_run(run: RunPaths, bucket, tm
 	assert bucket.pull(RUN_ID, tmp_path / "partial", ["output/"]) == 3
 
 
+def _figures(run: RunPaths, aid: str) -> None:
+	d = run.root / "enrich" / aid / "figures"
+	d.mkdir(parents=True, exist_ok=True)
+	(d / "fig01.png").write_bytes(b"png")
+	(d / "fig02.jpg").write_bytes(b"jpg")
+	(d / "captions.json").write_text("[]")
+
+
+def test_losing_papers_figures_stay_out_of_the_archive(run: RunPaths):
+	from pipeline.storage.blobs import losing_figure_excludes
+
+	for aid in ("2612.00001", "2612.00002", "2612.00003", "2612.00004"):
+		_figures(run, aid)
+	files = {rel for rel, _ in iter_run_files(run.root, EXCLUDE + losing_figure_excludes(run.root))}
+	# Finalists and the substitute keep their figures; the loser keeps only captions.
+	for aid in ("2612.00001", "2612.00002", "2612.00003"):
+		assert f"enrich/{aid}/figures/fig01.png" in files
+		assert f"enrich/{aid}/figures/fig02.jpg" in files
+	assert "enrich/2612.00004/figures/fig01.png" not in files
+	assert "enrich/2612.00004/figures/fig02.jpg" not in files
+	assert "enrich/2612.00004/figures/captions.json" in files
+
+
+def test_before_rank_every_figure_is_archived(run: RunPaths):
+	from pipeline.storage.blobs import losing_figure_excludes
+
+	_figures(run, "2612.00004")
+	(run.root / "rank" / "rank.json").unlink()
+	assert losing_figure_excludes(run.root) == []
+
+
+def test_run_storage_push_drops_losing_figures_unless_asked(run: RunPaths, bucket, config: Config):
+	_figures(run, "2612.00001")
+	_figures(run, "2612.00004")
+	rs = RunStorage(config, run, blobs=bucket, database=False)
+	rs.push()
+	keys = set(bucket.remote_index(RUN_ID))
+	assert "enrich/2612.00001/figures/fig01.png" in keys
+	assert "enrich/2612.00004/figures/fig01.png" not in keys
+
+	config.storage.archive_losing_figures = True
+	RunStorage(config, run, blobs=bucket, database=False).push()
+	assert "enrich/2612.00004/figures/fig01.png" in set(bucket.remote_index(RUN_ID))
+
+
+def test_collect_records_the_code_version_from_the_plan_event(run: RunPaths):
+	r = db.collect(run).run
+	assert r["pipeline_version"] == "v1.0.0-2-gabc1234"
+	assert r["git_commit"] == "abc1234def"
+
+
 # --- RunStorage ----------------------------------------------------------------
 
 
@@ -271,7 +329,7 @@ def conn():
 			("DROP VIEW IF EXISTS run_summary, spend_by_month", ()),
 			(
 				"DROP TABLE IF EXISTS artifacts, stage_events, run_papers, papers, calls, "
-				"run_stages, runs CASCADE",
+				"run_stages, runs, pipeline_state, covered_papers CASCADE",
 				(),
 			),
 		]

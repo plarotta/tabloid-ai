@@ -5,6 +5,7 @@ pipeline run --from shortlist     # replay from a stage using cached artifacts
 pipeline run --run 2026-08-07     # target an existing run directory
 pipeline cost --run 2026-08-07    # print the cost report
 pipeline youtube-auth             # one-time OAuth, prints a refresh token
+pipeline state show               # shared window marker, episode number, ledger
 """
 
 from __future__ import annotations
@@ -306,7 +307,7 @@ def _advance_window(ctx: StageContext, paper: str | None):
 		console.print(f"[yellow]Could not record which papers this episode used ({e})[/yellow]")
 		used = []
 	if used:
-		mark_covered(used)
+		mark_covered(used, run_id=ctx.paths.run_id)
 		console.print(f"[green]Recorded {len(used)} paper(s) as covered[/green]")
 	return end
 
@@ -409,6 +410,133 @@ def storage_check(
 		console.print(f"[red]Database: {type(e).__name__}: {e}[/red]")
 	if not ok:
 		raise typer.Exit(1)
+
+
+state_app = typer.Typer(
+	add_completion=False,
+	help="Show, import or correct the shared fetch window, episode number and ledger.",
+)
+app.add_typer(state_app, name="state")
+
+
+def _print_state(st) -> None:
+	last = st.last_successful_run()
+	n = st.episode_number()
+	covered = st.covered_papers()
+	console.print(f"[bold]State[/bold] in {st.describe()}")
+	start = last.isoformat() if last else "(none: fallback window)"
+	console.print(f"  next window starts  {start}")
+	console.print(f"  next episode        {n if n is not None else '1 (unset)'}")
+	console.print(f"  papers covered      {len(covered)}")
+
+
+@state_app.command("show")
+def state_show() -> None:
+	"""Print the state the next run will use, and where it lives."""
+	from .state import StateUnavailable, open_state
+
+	load_dotenv()
+	try:
+		st = open_state()
+	except StateUnavailable as e:
+		console.print(f"[red]{e}[/red]")
+		raise typer.Exit(1) from e
+	try:
+		_print_state(st)
+	finally:
+		st.close()
+
+
+@state_app.command("import")
+def state_import(
+	file: Path | None = typer.Option(
+		None, "--file", help="A state.json to fold in (default: ./state.json if present)"
+	),
+	catalogue: bool = typer.Option(
+		True,
+		"--catalogue/--no-catalogue",
+		help="Also fold in what the run catalogue shows was packaged",
+	),
+	dry_run: bool = typer.Option(False, "--dry-run", help="Show what would change"),
+) -> None:
+	"""Move existing state into the run database.
+
+	Merges, never rewinds: the window marker only moves later, the episode
+	number only up, the ledger only grows. Safe to run on every machine that
+	has an old state.json, in any order.
+	"""
+	from .state import (
+		STATE_PATH,
+		DatabaseState,
+		StateUnavailable,
+		history_from_catalogue,
+		history_from_file,
+		merge_into,
+	)
+
+	load_dotenv()
+	try:
+		st = DatabaseState.connect()
+	except StateUnavailable as e:
+		console.print(f"[red]{e}[/red]")
+		raise typer.Exit(1) from e
+	sources: list[tuple[str, dict]] = []
+	path = file or STATE_PATH
+	if path.exists():
+		sources.append((str(path), history_from_file(path)))
+	elif file is not None:
+		console.print(f"[red]{file} does not exist[/red]")
+		raise typer.Exit(1)
+	if catalogue:
+		sources.append(("run catalogue", history_from_catalogue(st.conn)))
+	try:
+		for name, h in sources:
+			w = h["window"]
+			console.print(
+				f"[bold]{name}[/bold]: window {w.isoformat() if w else '-'}, "
+				f"next episode {h['next_episode'] or '-'}, {len(h['covered'])} covered"
+			)
+			if dry_run:
+				continue
+			changed = merge_into(st, window=w, next_episode=h["next_episode"], covered=h["covered"])
+			console.print(f"  [green]applied: {changed or 'nothing new'}[/green]")
+		_print_state(st)
+	finally:
+		st.close()
+
+
+@state_app.command("set")
+def state_set(
+	episode: int | None = typer.Option(None, "--episode", help="Number the next episode gets"),
+	window: str | None = typer.Option(
+		None, "--window", help="Where the next fetch window starts (ISO time, UTC)"
+	),
+) -> None:
+	"""Correct the shared state by hand. Unlike import, this can move it back."""
+	from datetime import UTC, datetime
+
+	from .state import StateUnavailable, open_state
+
+	load_dotenv()
+	if episode is None and window is None:
+		console.print("[yellow]Nothing to set: pass --episode and/or --window[/yellow]")
+		raise typer.Exit(1)
+	try:
+		st = open_state()
+	except StateUnavailable as e:
+		console.print(f"[red]{e}[/red]")
+		raise typer.Exit(1) from e
+	try:
+		if episode is not None:
+			if episode < 1:
+				raise typer.BadParameter("--episode must be 1 or more")
+			st.set_episode_number(episode)
+		if window is not None:
+			when = datetime.fromisoformat(window)
+			st.mark_successful_run(when if when.tzinfo else when.replace(tzinfo=UTC))
+		_print_state(st)
+	finally:
+		st.close()
 
 
 @app.command()

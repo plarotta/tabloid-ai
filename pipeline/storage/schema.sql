@@ -121,6 +121,30 @@ CREATE TABLE IF NOT EXISTS artifacts (
 	PRIMARY KEY (run_id, path)
 );
 
+-- Which code made the run (D55): `git describe` of the checkout, e.g.
+-- v1.0.0, v1.0.0-3-gabc1234 (3 commits past the tag) or with -dirty for
+-- uncommitted changes, and the full commit hash. Taken from the latest
+-- invocation's plan event in progress.jsonl.
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS pipeline_version text;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS git_commit text;
+
+-- Cross-run state shared by every machine that runs the pipeline (D55): the
+-- fetch window marker and the next episode number. Not rebuilt by `pipeline
+-- sync`: it is the one thing here that is not derived from a run directory.
+CREATE TABLE IF NOT EXISTS pipeline_state (
+	key         text PRIMARY KEY,
+	value       text NOT NULL,
+	updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- Papers that have had a segment in a packaged episode, so a later window
+-- that overlaps cannot feature them again (D32).
+CREATE TABLE IF NOT EXISTS covered_papers (
+	arxiv_id    text PRIMARY KEY,
+	run_id      text,
+	covered_at  timestamptz NOT NULL DEFAULT now()
+);
+
 -- One line per run for a dashboard or a quick look in the SQL editor.
 CREATE OR REPLACE VIEW run_summary AS
 SELECT
@@ -142,7 +166,8 @@ SELECT
 		SELECT array_agg(p.title ORDER BY rp.segment_order)
 		FROM run_papers rp JOIN papers p USING (arxiv_id)
 		WHERE rp.run_id = r.run_id AND rp.role = 'featured'
-	) AS featured_titles
+	) AS featured_titles,
+	r.pipeline_version
 FROM runs r;
 
 CREATE OR REPLACE VIEW spend_by_month AS

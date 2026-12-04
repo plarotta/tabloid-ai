@@ -14,6 +14,7 @@ after a `--from render` re-render uploads only what changed.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import mimetypes
 import os
@@ -85,6 +86,48 @@ def iter_run_files(root: Path, exclude: list[str]) -> Iterator[tuple[str, Path]]
 		if any(fnmatch(rel, pat) for pat in exclude):
 			continue
 		yield rel, p
+
+
+FIGURE_EXTS = ("png", "jpg", "jpeg", "webp", "gif")
+
+
+def losing_figure_excludes(root: Path) -> list[str]:
+	"""Exclude patterns for the figures of papers that lost in ranking.
+
+	Kept: every finalist and substitute in rank/rank.json (a substitute can
+	still be promoted at extract) and every paper the script features. Without
+	a rank.json nobody has lost yet, so nothing is excluded.
+	"""
+	rank_file = root / "rank" / "rank.json"
+	if not rank_file.exists():
+		return []
+	try:
+		rank = json.loads(rank_file.read_text(encoding="utf-8"))
+	except (OSError, json.JSONDecodeError):
+		return []
+	keep = {
+		r.get("arxiv_id")
+		for key in ("finalists", "substitutes")
+		for r in rank.get(key, [])
+		if isinstance(r, dict)
+	}
+	script_file = root / "script" / "script.json"
+	if script_file.exists():
+		try:
+			script = json.loads(script_file.read_text(encoding="utf-8"))
+			keep |= {s.get("arxiv_id") for s in script.get("segments", []) if isinstance(s, dict)}
+		except (OSError, json.JSONDecodeError):
+			pass
+	enrich = root / "enrich"
+	if not enrich.is_dir():
+		return []
+	# Images only: captions.json stays, it is small and says what was there.
+	return [
+		f"enrich/{d.name}/figures/*.{ext}"
+		for d in sorted(enrich.iterdir())
+		if d.is_dir() and d.name not in keep and (d / "figures").is_dir()
+		for ext in FIGURE_EXTS
+	]
 
 
 def s3_client_from_env() -> tuple[Any, str]:

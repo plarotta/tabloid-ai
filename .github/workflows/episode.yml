@@ -50,6 +50,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history and tags, so `git describe` can name the pipeline
+          # version this episode was made with (D55).
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -73,9 +77,10 @@ jobs:
         # as static text.
         run: uv pip install --system -e '.[anthropic,manim,storage]'
 
-      # state.json carries the fetch window forward so consecutive runs do not
-      # re-cover the same papers. Restore-only here; it is saved at the end, and
-      # only when the run succeeded (see the save step).
+      # With the DATABASE_URL secret set, the fetch window, episode number and
+      # covered papers live in the run database and these cache steps are
+      # unused (D55). Without it, state.json carries them forward instead.
+      # Restore-only here; it is saved at the end, and only on success.
       - name: Restore the fetch window marker
         uses: actions/cache/restore@v4
         with:

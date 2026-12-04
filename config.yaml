@@ -146,17 +146,17 @@ models:
     temperature: 0.0
   rank:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.2
   extract:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.0
   script:
     provider: anthropic
-    model: claude-sonnet-4-5-20250929
+    model: claude-sonnet-4-6
     max_tokens: 8192
     temperature: 0.6
 
@@ -294,8 +294,8 @@ upload:
 # is skipped, with one warning, until its credentials are set (.env.example),
 # and neither can fail a run: `pipeline sync --run <id>` retries.
 storage:
-  # Run files to the R2 bucket, at <prefix>/<run_id>/<path>. ~115 MB a run
-  # after the exclusions below, so R2's 10 GB free tier holds ~85 runs.
+  # Run files to the R2 bucket, at <prefix>/<run_id>/<path>. ~55 MB a run
+  # after the exclusions below, so R2's 10 GB free tier holds ~180 runs.
   archive: true
   # Runs, stages, calls and shortlisted papers to Postgres. ~0.1 MB a run.
   database: true
@@ -310,3 +310,7 @@ storage:
     - "render/*.mp4"
     - "enrich/*/_work/*"
     - "*.tmp"
+  # Also archive the figures of papers that lost in ranking (~58 MB a run,
+  # unused after Stage 4). Off: only finalists', substitutes' and featured
+  # papers' figures go up, which halves a run to ~55 MB.
+  archive_losing_figures: false

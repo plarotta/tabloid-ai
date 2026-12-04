@@ -2390,6 +2390,42 @@ Rejected: a database credential in the page (anyone with the page has it); a
 hosted log service (another account, and costs still live in Postgres);
 Claude republishing snapshots on a schedule (not live, and tokens per refresh).
 
+## D55 - Shared state in Postgres, slimmer archives, versioned runs
+
+Owner, 2026-12-04, before v2: local and cloud runs must agree on the fetch
+window, and runs should trace to a tagged pipeline version.
+
+- **State in the database.** The window marker, next episode number and
+  covered-papers ledger lived in `state.json` on whichever machine ran last
+  (actions/cache in CI, an ephemeral container in the cloud). That is why the
+  2026-12-04 cloud run called itself episode 1. With DATABASE_URL set they now
+  live in `pipeline_state` and `covered_papers`; without it, in `state.json`
+  as before. `TABLOID_STATE=file|database` overrides.
+- **No silent fallback.** If the database is the backend and is unreachable,
+  the run stops at fetch, before any spend. Quietly reading a stale local file
+  is the bug being fixed. `TABLOID_STATE=file` is the deliberate escape hatch.
+- **Atomic counter.** The episode number advances in one
+  `INSERT ... ON CONFLICT ... RETURNING`, so two machines cannot take the same
+  number. The ledger now keeps every paper with the run that covered it.
+- **Migration.** `pipeline state import` folds a `state.json` and the run
+  catalogue (latest packaged window, highest episode + 1, featured papers)
+  into the database. It only moves forward, so it is safe to run from every
+  machine. `pipeline state set` corrects by hand; `pipeline state show` reads.
+- **Archive drops losing figures.** At sync, figure images of papers that are
+  neither finalists, substitutes nor featured are not uploaded (~58 MB of a
+  ~116 MB run; nothing after rank reads them). Captions stay. A run that
+  stopped before rank uploads them all. `storage.archive_losing_figures: true`
+  restores the old behaviour. Already-archived runs are not pruned.
+- **Versions.** Each `pipeline run` records `git describe --tags --dirty` and
+  the commit in its progress-log plan event, and the catalogue copies the
+  latest one into `runs.pipeline_version` / `runs.git_commit`. Tags are semver
+  (`vMAJOR.MINOR.PATCH`), cut per docs/RELEASING.md. v1.0.0 is the pipeline
+  as of this change.
+
+Rejected: gzipping text files in the archive (saves ~3 MB a run, and makes
+the bucket unreadable without a tool); per-finalist R2 lifecycle rules (R2
+matches by prefix only, so it needs a key layout change).
+
 ## Deferred — not yet decided
 
 All ten stages are built. Nothing below blocks producing an episode; the audit
