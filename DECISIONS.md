@@ -2346,6 +2346,14 @@ matching the disk. The archive push is incremental: one listing per run, and a
 file whose size and MD5 match the object's ETag is skipped (uploads are kept
 single-part so the ETag *is* the MD5).
 
+**Two ways into the database.** The Postgres wire protocol where it can
+connect (a laptop, GitHub Actions), and Neon's SQL-over-HTTPS endpoint where it
+cannot: the Claude Code cloud environment lets only HTTPS out, through a proxy,
+so port 5432 is unreachable there. The fallback is automatic for a Neon host
+(`TABLOID_DB_TRANSPORT=http` forces it) and needs `*.neon.tech` on the
+environment's network allowlist. Every write is one batch either way, so the
+HTTP path is just as transactional.
+
 **Storage can never fail a run.** Missing credentials mean one warning and a
 skip; an unreachable backend is logged and skipped for the rest of that
 invocation. The catalogue is written after every stage; the files go up once,

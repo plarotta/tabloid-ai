@@ -266,10 +266,15 @@ needs_pg = pytest.mark.skipif(not PG_URL, reason="set TABLOID_TEST_DATABASE_URL"
 @pytest.fixture
 def conn():
 	c = db.connect(PG_URL)
-	c.execute(
-		"DROP VIEW IF EXISTS run_summary, spend_by_month; "
-		"DROP TABLE IF EXISTS artifacts, stage_events, run_papers, papers, calls, "
-		"run_stages, runs CASCADE"
+	c.batch(
+		[
+			("DROP VIEW IF EXISTS run_summary, spend_by_month", ()),
+			(
+				"DROP TABLE IF EXISTS artifacts, stage_events, run_papers, papers, calls, "
+				"run_stages, runs CASCADE",
+				(),
+			),
+		]
 	)
 	db.migrate(c)
 	db.migrate(c)  # idempotent
@@ -281,17 +286,17 @@ def conn():
 def test_write_replaces_a_run_rather_than_appending(run: RunPaths, conn):
 	db.write(conn, db.collect(run, ceiling_usd=4.0))
 	db.write(conn, db.collect(run, ceiling_usd=4.0))
-	count = lambda t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]  # noqa: E731
+	count = lambda t: conn.query(f"SELECT count(*) FROM {t}")[0][0]  # noqa: E731
 	assert count("runs") == 1
 	assert count("calls") == 3
 	assert count("run_stages") == 10
 	assert count("run_papers") == 4
 	assert count("stage_events") == 6
 
-	row = conn.execute(
+	row = conn.query(
 		"SELECT status, total_usd, featured_titles FROM run_summary WHERE run_id = %s",
 		(RUN_ID,),
-	).fetchone()
+	)[0]
 	assert row[0] == "failed"
 	assert float(row[1]) == 1.75
 	assert row[2] == ["Paper 1", "Paper 0"]  # play order, not rank order
@@ -302,13 +307,60 @@ def test_archive_then_database_only_sync_keeps_the_file_list(run: RunPaths, buck
 	storage = RunStorage(config, run, archive=True, database=True, blobs=bucket, conn=conn)
 	rep = storage.sync(status="succeeded")
 	assert (rep.archive, rep.database) == ("ok", "ok")
-	uri, size = conn.execute("SELECT archive_uri, archived_bytes FROM runs").fetchone()
+	uri, size = conn.query("SELECT archive_uri, archived_bytes FROM runs")[0]
 	assert uri == f"s3://tabloid-runs/runs/{RUN_ID}/"
-	n = conn.execute("SELECT count(*) FROM artifacts").fetchone()[0]
+	n = conn.query("SELECT count(*) FROM artifacts")[0][0]
 	assert n > 0 and size > 0
 
 	# A per-stage record during the next run must not wipe the archive's rows.
 	assert storage.record(status="running", last_stage="script") == "ok"
-	assert conn.execute("SELECT count(*) FROM artifacts").fetchone()[0] == n
-	assert conn.execute("SELECT archive_uri FROM runs").fetchone()[0] == uri
-	assert conn.execute("SELECT status, last_stage FROM runs").fetchone() == ("running", "script")
+	assert conn.query("SELECT count(*) FROM artifacts")[0][0] == n
+	assert conn.query("SELECT archive_uri FROM runs")[0][0] == uri
+	assert conn.query("SELECT status, last_stage FROM runs")[0] == ("running", "script")
+
+
+# --- Neon over HTTPS -----------------------------------------------------------
+
+
+def test_neon_http_sends_one_batch_with_numbered_params_and_text_values(run: RunPaths):
+	import httpx
+
+	seen = []
+
+	def handler(request: httpx.Request) -> httpx.Response:
+		seen.append(request)
+		return httpx.Response(200, json={"results": []})
+
+	client = httpx.Client(transport=httpx.MockTransport(handler))
+	url = "postgresql://u:p@ep-x-1.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require"
+	conn = db.NeonHttpDB(url, client=client)
+	db.write(conn, db.collect(run))
+
+	assert len(seen) == 1  # the whole run in one transaction
+	req = seen[0]
+	assert str(req.url) == "https://ep-x-1.c-2.us-east-1.aws.neon.tech/sql"
+	assert req.headers["Neon-Connection-String"] == url
+	assert req.headers["Neon-Batch-Isolation-Level"]
+	body = json.loads(req.content)
+	first = body["queries"][0]
+	assert "%s" not in first["query"] and "$1" in first["query"]
+	assert first["params"][0] == RUN_ID
+	papers = next(q for q in body["queries"] if q["query"].startswith("INSERT INTO papers"))
+	assert '{"A. Author"}' in papers["params"]  # text[] as an array literal
+	assert all(p is None or isinstance(p, str) for q in body["queries"] for p in q["params"])
+
+
+def test_schema_splits_into_single_statements():
+	stmts = [s for s, _ in db.schema_statements()]
+	assert len(stmts) >= 10
+	assert all(";" not in s.rstrip(";") or "CREATE" in s for s in stmts)
+	assert any(s.startswith("CREATE OR REPLACE VIEW run_summary") for s in stmts)
+
+
+def test_an_unreachable_neon_host_falls_back_to_https(monkeypatch):
+	pytest.importorskip("psycopg")
+	monkeypatch.delenv("TABLOID_DB_TRANSPORT", raising=False)
+	url = "postgresql://u:p@ep-nowhere.invalid.neon.tech/db?connect_timeout=1"
+	conn = db.connect(url)
+	assert conn.kind == "neon-http"
+	conn.close()

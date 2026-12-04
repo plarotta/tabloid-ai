@@ -376,10 +376,12 @@ def storage_check(
 	try:
 		conn = db.connect()
 		db.migrate(conn)
-		n = conn.execute("SELECT count(*) FROM runs").fetchone()[0]
-		version = conn.execute("SHOW server_version").fetchone()[0]
+		n = conn.query("SELECT count(*) FROM runs")[0][0]
+		version = conn.query("SHOW server_version")[0][0]
 		conn.close()
-		console.print(f"[green]Database: Postgres {version}, tables ready, {n} run(s)[/green]")
+		console.print(
+			f"[green]Database: Postgres {version} via {conn.kind}, tables ready, {n} run(s)[/green]"
+		)
 	except StorageNotConfigured as e:
 		ok = False
 		console.print(f"[yellow]Database: not configured ({e})[/yellow]")
