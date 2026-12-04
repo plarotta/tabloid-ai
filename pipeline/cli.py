@@ -9,6 +9,7 @@ pipeline youtube-auth             # one-time OAuth, prints a refresh token
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from rich.table import Table
 from .config import load_config
 from .llm import MissingAPIKey
 from .llm.cost import BudgetExceeded, CostTracker, Pricing
+from .monitor import ProgressLog, snapshot, write_rows
 from .paths import STAGE_ORDER, RunPaths, new_run_id, read_json, write_json
 from .stage import StageContext, StageError
 from .stages import (
@@ -150,25 +152,46 @@ def run(
 		)
 		raise typer.Exit(1)
 
+	progress = ProgressLog(ctx.paths)
+	progress.plan(planned, paper=paper)
+	name = planned[0]
 	try:
 		for name in planned:
 			stage = STAGES[name](ctx)
 			console.rule(f"[bold cyan]{name}")
+			progress.start(name)
 			stage.run()
+			progress.done(name)
 	except BudgetExceeded as e:
+		progress.failed(name, str(e), reason="budget")
+		progress.stopped("budget", str(e))
 		console.print(f"[red bold]Budget exceeded:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		raise typer.Exit(3) from e
 	except MissingAPIKey as e:
 		# Configuration problem, not a bug - a stack trace here is just noise.
+		progress.failed(name, str(e), reason="credentials")
+		progress.stopped("failed", str(e))
 		console.print(f"[red bold]Missing credentials:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		raise typer.Exit(2) from e
 	except StageError as e:
+		progress.failed(name, str(e))
+		progress.stopped("failed", str(e))
 		console.print(f"[red bold]Stage failed:[/red bold] {e}")
 		ctx.tracker.write_report(ctx.paths.cost_report_json)
 		raise typer.Exit(1) from e
+	except KeyboardInterrupt:
+		progress.stopped("interrupted", f"Interrupted during {name}")
+		raise
+	except Exception as e:
+		# A bug rather than a stage's own failure. The traceback still goes to
+		# the console; the log only needs to say the run is no longer running.
+		progress.failed(name, f"{type(e).__name__}: {e}")
+		progress.stopped("failed", f"{type(e).__name__}: {e}")
+		raise
 
+	progress.finished()
 	report = ctx.tracker.write_report(ctx.paths.cost_report_json)
 	_print_cost(report)
 	console.print(f"[green]Artifacts in {ctx.paths.root}[/green]")
@@ -238,6 +261,37 @@ def _advance_window(ctx: StageContext, paper: str | None):
 		mark_covered(used)
 		console.print(f"[green]Recorded {len(used)} paper(s) as covered[/green]")
 	return end
+
+
+@app.command()
+def monitor(
+	run_id: str = typer.Option(..., "--run", help="Run ID (YYYY-MM-DD)"),
+	out: Path | None = typer.Option(
+		None, "--out", help="Write one JSON file per dashboard row here, plus writes.json"
+	),
+	config_path: Path | None = typer.Option(None, "--config", help="Path to config.yaml"),
+) -> None:
+	"""Snapshot a run's stage progress and cost for the run dashboard.
+
+	Prints the snapshot as JSON. With --out, also writes the rows the dashboard
+	stores (data/runs/<run>, data/stages/<run>__<stage>) as files, and lists
+	them in writes.json for whoever publishes them.
+	"""
+	config = load_config(config_path)
+	paths = RunPaths(run_id)
+	if not paths.root.exists():
+		console.print(f"[red]No run directory at {paths.root}[/red]")
+		raise typer.Exit(1)
+	snap = snapshot(
+		run_id,
+		stage_targets=config.budget.stage_targets_usd,
+		ceiling_usd=config.budget.ceiling_usd,
+	)
+	if out is not None:
+		plan = write_rows(snap, out)
+		console.print(f"[green]{len(plan)} row(s) written under {out}[/green]", highlight=False)
+	else:
+		print(json.dumps(snap, indent=2, default=str))
 
 
 @app.command()
