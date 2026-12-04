@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T18:51:07.306237Z",
+  "generated_at": "2026-12-04T19:02:42.204613Z",
   "episode_number": 1,
   "title": "",
-  "description": "Chapters\n0:00 Taught Alike, Graded Alike: Why Better Models Make the Same Mistakes\n1:33 Agentic Group Evolution For Frontier Scientific Discovery\n3:07 Lumine 2: An Open Generalist Agent for Completing Full-Length AAA Games",
+  "description": "Chapters\n0:00 Taught Alike, Graded Alike: Why Better Models Make the Same Mistakes\n1:24 Agentic Group Evolution For Frontier Scientific Discovery\n2:53 Lumine 2: An Open Generalist Agent for Completing Full-Length AAA Games",
   "thumbnail_text_options": [],
   "episode_file": "episode.mp4",
   "segment_files": [
@@ -13,7 +13,7 @@
   "thumbnail_file": "thumbnail.png",
   "thumbnail_variants": [],
   "thumbnail_preview": "thumbnail_preview.png",
-  "duration_seconds": 294.191,
+  "duration_seconds": 272.509,
   "chapters": [
     {
       "time": "0:00",
@@ -22,17 +22,17 @@
       "arxiv_id": "2612.02380"
     },
     {
-      "time": "1:33",
-      "seconds": 93.466,
+      "time": "1:24",
+      "seconds": 84.193,
       "label": "Agentic Group Evolution For Frontier Scientific Discovery",
       "arxiv_id": "2612.00750"
     },
     {
-      "time": "3:07",
-      "seconds": 187.847,
+      "time": "2:53",
+      "seconds": 173.793,
       "label": "Lumine 2: An Open Generalist Agent for Completing Full-Length AAA Games",
       "arxiv_id": "2612.02332"
     }
   ],
-  "total_cost_usd": 2.724935
+  "total_cost_usd": 3.230057
 }

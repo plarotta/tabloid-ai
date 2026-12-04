@@ -1,27 +1,27 @@
 {
-  "generated_at": "2026-12-04T18:49:50.441425Z",
+  "generated_at": "2026-12-04T19:02:41.814182Z",
   "segments": [
     {
       "arxiv_id": "2612.02380",
       "video_file": "segment_2612.02380.mp4",
-      "duration_seconds": 93.466123,
+      "duration_seconds": 84.19265299999999,
       "scenes": 11
     },
     {
       "arxiv_id": "2612.00750",
       "video_file": "segment_2612.00750.mp4",
-      "duration_seconds": 94.380409,
+      "duration_seconds": 89.6,
       "scenes": 9
     },
     {
       "arxiv_id": "2612.02332",
       "video_file": "segment_2612.02332.mp4",
-      "duration_seconds": 106.34449000000001,
+      "duration_seconds": 98.716734,
       "scenes": 9
     }
   ],
   "episode_file": "episode.mp4",
-  "duration_seconds": 294.191022,
+  "duration_seconds": 272.509387,
   "width": 1920,
   "height": 1080,
   "fps": 30

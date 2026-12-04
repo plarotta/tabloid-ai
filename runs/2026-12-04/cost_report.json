@@ -1,7 +1,7 @@
 {
   "run_id": "2026-12-04",
-  "generated_at": "2026-12-04T18:51:07.308172Z",
-  "total_usd": 2.849457,
+  "generated_at": "2026-12-04T19:02:42.206949Z",
+  "total_usd": 3.230057,
   "ceiling_usd": 4.0,
   "over_ceiling": false,
   "unpriced_calls": 0,
@@ -53,10 +53,10 @@
     },
     {
       "stage": "voice",
-      "calls": 29,
-      "input_units": 3806,
+      "calls": 58,
+      "input_units": 7612,
       "output_units": 0,
-      "cost_usd": 0.3806,
+      "cost_usd": 0.7612,
       "target_usd": 1.0,
       "over_target": false
     }

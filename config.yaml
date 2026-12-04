@@ -191,6 +191,9 @@ tts:
     similarity_boost: 0.75
     style: 0.30
     use_speaker_boost: true
+    # ElevenLabs pace, 0.7-1.2. Was never sent, so 1.0; Ep. 1 at 1.0 measured
+    # ~125 wpm, which the owner heard as uncomfortably slow (2026-12-04).
+    speed: 1.1
   # Small per-scene nudges to the settings above, by what the scene is doing:
   # the opening and a headline number get a little more lift, the caveat scene
   # settles. D21 named the monotony - one voice, one pace, no variation across

@@ -1,8 +1,8 @@
 {
   "timing": "measured",
-  "duration_seconds": 294.191,
+  "duration_seconds": 272.509,
   "scene_count": 29,
-  "average_scene_seconds": 10.14,
+  "average_scene_seconds": 9.4,
   "note": "Editing heuristics, not an audience-retention score. Estimated timing uses 2.4 words/s.",
   "scenes": [
     {
@@ -11,7 +11,7 @@
       "beat": "hook",
       "visual": "title_card",
       "start_seconds": 0.0,
-      "duration_seconds": 9.665,
+      "duration_seconds": 7.523,
       "timing": "measured",
       "words": 18
     },
@@ -20,8 +20,8 @@
       "scene": "s2",
       "beat": "hook",
       "visual": "result_callout",
-      "start_seconds": 9.665,
-      "duration_seconds": 6.661,
+      "start_seconds": 7.523,
+      "duration_seconds": 6.139,
       "timing": "measured",
       "words": 8
     },
@@ -30,8 +30,8 @@
       "scene": "s3",
       "beat": "context",
       "visual": "bullet_slide",
-      "start_seconds": 16.327,
-      "duration_seconds": 4.885,
+      "start_seconds": 13.662,
+      "duration_seconds": 4.702,
       "timing": "measured",
       "words": 11
     },
@@ -40,8 +40,8 @@
       "scene": "s4",
       "beat": "context",
       "visual": "result_callout",
-      "start_seconds": 21.211,
-      "duration_seconds": 10.005,
+      "start_seconds": 18.364,
+      "duration_seconds": 9.064,
       "timing": "measured",
       "words": 19
     },
@@ -50,8 +50,8 @@
       "scene": "s5",
       "beat": "mechanism",
       "visual": "bullet_slide",
-      "start_seconds": 31.216,
-      "duration_seconds": 5.407,
+      "start_seconds": 27.429,
+      "duration_seconds": 4.65,
       "timing": "measured",
       "words": 11
     },
@@ -60,8 +60,8 @@
       "scene": "s6",
       "beat": "mechanism",
       "visual": "result_callout",
-      "start_seconds": 36.624,
-      "duration_seconds": 11.572,
+      "start_seconds": 32.078,
+      "duration_seconds": 10.893,
       "timing": "measured",
       "words": 25
     },
@@ -70,8 +70,8 @@
       "scene": "s7",
       "beat": "evidence",
       "visual": "figure",
-      "start_seconds": 48.196,
-      "duration_seconds": 7.523,
+      "start_seconds": 42.971,
+      "duration_seconds": 7.236,
       "timing": "measured",
       "words": 19
     },
@@ -80,8 +80,8 @@
       "scene": "s8",
       "beat": "evidence",
       "visual": "figure",
-      "start_seconds": 55.719,
-      "duration_seconds": 8.829,
+      "start_seconds": 50.207,
+      "duration_seconds": 7.262,
       "timing": "measured",
       "words": 16
     },
@@ -90,8 +90,8 @@
       "scene": "s9",
       "beat": "evidence",
       "visual": "figure",
-      "start_seconds": 64.549,
-      "duration_seconds": 9.874,
+      "start_seconds": 57.469,
+      "duration_seconds": 9.169,
       "timing": "measured",
       "words": 24
     },
@@ -100,8 +100,8 @@
       "scene": "s10",
       "beat": "caveat",
       "visual": "result_callout",
-      "start_seconds": 74.423,
-      "duration_seconds": 9.404,
+      "start_seconds": 66.638,
+      "duration_seconds": 8.333,
       "timing": "measured",
       "words": 21
     },
@@ -110,8 +110,8 @@
       "scene": "s11",
       "beat": "payoff",
       "visual": "result_callout",
-      "start_seconds": 83.827,
-      "duration_seconds": 9.639,
+      "start_seconds": 74.971,
+      "duration_seconds": 9.221,
       "timing": "measured",
       "words": 26
     },
@@ -120,8 +120,8 @@
       "scene": "s1",
       "beat": "hook",
       "visual": "title_card",
-      "start_seconds": 93.466,
-      "duration_seconds": 11.389,
+      "start_seconds": 84.193,
+      "duration_seconds": 10.867,
       "timing": "measured",
       "words": 25
     },
@@ -130,8 +130,8 @@
       "scene": "s2",
       "beat": "context",
       "visual": "result_callout",
-      "start_seconds": 104.856,
-      "duration_seconds": 8.96,
+      "start_seconds": 95.06,
+      "duration_seconds": 9.221,
       "timing": "measured",
       "words": 18
     },
@@ -140,8 +140,8 @@
       "scene": "s3",
       "beat": "context",
       "visual": "result_callout",
-      "start_seconds": 113.816,
-      "duration_seconds": 10.031,
+      "start_seconds": 104.281,
+      "duration_seconds": 9.639,
       "timing": "measured",
       "words": 20
     },
@@ -150,8 +150,8 @@
       "scene": "s4",
       "beat": "mechanism",
       "visual": "figure",
-      "start_seconds": 123.847,
-      "duration_seconds": 10.292,
+      "start_seconds": 113.92,
+      "duration_seconds": 9.639,
       "timing": "measured",
       "words": 23
     },
@@ -160,8 +160,8 @@
       "scene": "s5",
       "beat": "mechanism",
       "visual": "figure",
-      "start_seconds": 134.139,
-      "duration_seconds": 12.617,
+      "start_seconds": 123.559,
+      "duration_seconds": 11.833,
       "timing": "measured",
       "words": 29
     },
@@ -170,8 +170,8 @@
       "scene": "s6",
       "beat": "evidence",
       "visual": "result_callout",
-      "start_seconds": 146.756,
-      "duration_seconds": 12.487,
+      "start_seconds": 135.393,
+      "duration_seconds": 11.755,
       "timing": "measured",
       "words": 30
     },
@@ -180,8 +180,8 @@
       "scene": "s7",
       "beat": "evidence",
       "visual": "figure",
-      "start_seconds": 159.242,
-      "duration_seconds": 12.539,
+      "start_seconds": 147.148,
+      "duration_seconds": 11.833,
       "timing": "measured",
       "words": 26
     },
@@ -190,8 +190,8 @@
       "scene": "s8",
       "beat": "caveat",
       "visual": "bullet_slide",
-      "start_seconds": 171.781,
-      "duration_seconds": 7.105,
+      "start_seconds": 158.981,
+      "duration_seconds": 6.452,
       "timing": "measured",
       "words": 21
     },
@@ -200,8 +200,8 @@
       "scene": "s9",
       "beat": "payoff",
       "visual": "result_callout",
-      "start_seconds": 178.887,
-      "duration_seconds": 8.96,
+      "start_seconds": 165.433,
+      "duration_seconds": 8.359,
       "timing": "measured",
       "words": 21
     },
@@ -210,8 +210,8 @@
       "scene": "s1",
       "beat": "hook",
       "visual": "title_card",
-      "start_seconds": 187.847,
-      "duration_seconds": 12.173,
+      "start_seconds": 173.793,
+      "duration_seconds": 11.102,
       "timing": "measured",
       "words": 22
     },
@@ -220,8 +220,8 @@
       "scene": "s2",
       "beat": "context",
       "visual": "bullet_slide",
-      "start_seconds": 200.02,
-      "duration_seconds": 8.046,
+      "start_seconds": 184.895,
+      "duration_seconds": 7.784,
       "timing": "measured",
       "words": 16
     },
@@ -230,8 +230,8 @@
       "scene": "s3",
       "beat": "mechanism",
       "visual": "figure",
-      "start_seconds": 208.065,
-      "duration_seconds": 11.207,
+      "start_seconds": 192.679,
+      "duration_seconds": 10.475,
       "timing": "measured",
       "words": 21
     },
@@ -240,8 +240,8 @@
       "scene": "s4",
       "beat": "mechanism",
       "visual": "figure",
-      "start_seconds": 219.272,
-      "duration_seconds": 14.55,
+      "start_seconds": 203.154,
+      "duration_seconds": 12.643,
       "timing": "measured",
       "words": 26
     },
@@ -250,8 +250,8 @@
       "scene": "s5",
       "beat": "mechanism",
       "visual": "result_callout",
-      "start_seconds": 233.822,
-      "duration_seconds": 9.404,
+      "start_seconds": 215.798,
+      "duration_seconds": 9.169,
       "timing": "measured",
       "words": 18
     },
@@ -260,8 +260,8 @@
       "scene": "s6",
       "beat": "evidence",
       "visual": "result_callout",
-      "start_seconds": 243.226,
-      "duration_seconds": 12.487,
+      "start_seconds": 224.967,
+      "duration_seconds": 12.121,
       "timing": "measured",
       "words": 28
     },
@@ -270,8 +270,8 @@
       "scene": "s7",
       "beat": "evidence",
       "visual": "figure",
-      "start_seconds": 255.713,
-      "duration_seconds": 10.24,
+      "start_seconds": 237.087,
+      "duration_seconds": 8.62,
       "timing": "measured",
       "words": 19
     },
@@ -280,8 +280,8 @@
       "scene": "s8",
       "beat": "caveat",
       "visual": "bullet_slide",
-      "start_seconds": 265.953,
-      "duration_seconds": 12.513,
+      "start_seconds": 245.708,
+      "duration_seconds": 11.311,
       "timing": "measured",
       "words": 23
     },
@@ -290,8 +290,8 @@
       "scene": "s9",
       "beat": "payoff",
       "visual": "result_callout",
-      "start_seconds": 278.465,
-      "duration_seconds": 15.726,
+      "start_seconds": 257.019,
+      "duration_seconds": 15.491,
       "timing": "measured",
       "words": 31
     }
@@ -316,30 +316,6 @@
       "message": "The hook takes over 7 seconds to land."
     },
     {
-      "part": "2612.00750",
-      "scene": "s5",
-      "code": "long_scene",
-      "message": "Over 12 seconds: split the idea or simplify the explanation."
-    },
-    {
-      "part": "2612.00750",
-      "scene": "s6",
-      "code": "long_scene",
-      "message": "Over 12 seconds: split the idea or simplify the explanation."
-    },
-    {
-      "part": "2612.00750",
-      "scene": "s7",
-      "code": "long_scene",
-      "message": "Over 12 seconds: split the idea or simplify the explanation."
-    },
-    {
-      "part": "2612.02332",
-      "scene": "s1",
-      "code": "long_scene",
-      "message": "Over 12 seconds: split the idea or simplify the explanation."
-    },
-    {
       "part": "2612.02332",
       "scene": "s1",
       "code": "slow_hook",
@@ -354,12 +330,6 @@
     {
       "part": "2612.02332",
       "scene": "s6",
-      "code": "long_scene",
-      "message": "Over 12 seconds: split the idea or simplify the explanation."
-    },
-    {
-      "part": "2612.02332",
-      "scene": "s8",
       "code": "long_scene",
       "message": "Over 12 seconds: split the idea or simplify the explanation."
     },
