@@ -197,7 +197,14 @@ def snapshot(
 	if current is not None:
 		status = "running"
 	elif not events:
-		status = "unknown"
+		# A run older than the progress log. Its packaged output is the only
+		# evidence it finished; anything it never produced was not run.
+		packaged = any(r["stage"] == "package" and r["status"] == "cached" for r in stage_rows)
+		status = "done" if packaged else "unknown"
+		if packaged:
+			for r in stage_rows:
+				if r["status"] == "pending":
+					r["status"] = "skipped"
 	elif last_end is None or last_end.get("event") == "plan":
 		# A plan with nothing after it: the process is between stages or died
 		# before its first one.

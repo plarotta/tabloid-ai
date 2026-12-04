@@ -194,3 +194,13 @@ def test_run_command_logs_progress_and_a_failure(ctx, monkeypatch):
 	assert snap["run"]["message"] == "no papers in window"
 	assert stages["fetch"]["status"] == "done"
 	assert stages["shortlist"]["status"] == "failed"
+
+
+def test_a_packaged_run_from_before_the_log_reads_as_done(tmp_path):
+	paths = RunPaths("r1", tmp_path)
+	for stage in ("fetch", "package"):
+		(paths.stage_dir(stage) / "x.json").write_text("{}")
+	snap = snapshot("r1", runs_dir=tmp_path)
+	assert snap["run"]["status"] == "done"
+	assert _by_stage(snap)["package"]["status"] == "cached"
+	assert _by_stage(snap)["upload"]["status"] == "skipped"
