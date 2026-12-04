@@ -4,7 +4,7 @@
 set -u
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git ffmpeg curl libegl1 libgl1 libxrender1 libxi6 \
-  libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libx11-6 >/dev/null
+  libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libx11-6 fonts-inter >/dev/null
 curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1; export PATH="$HOME/.local/bin:$PATH"
 uv venv -q --python 3.13 /bl && VIRTUAL_ENV=/bl uv pip install -q bpy==5.3.0 pillow numpy matplotlib
 git clone -q -b "${BRANCH:-claude/project-thread-1eh69f}" https://github.com/plarotta/tabloid-ai /r && cd /r

@@ -134,7 +134,8 @@ def text(name: str, body: str, size: float, loc, mat, font: str) -> bpy.types.Ob
 	cu = bpy.data.curves.new(name, "FONT")
 	cu.body = body
 	cu.size = size
-	cu.font = bpy.data.fonts.load(font)
+	if os.path.exists(font):  # else Blender's built-in face
+		cu.font = bpy.data.fonts.load(font)
 	cu.align_x = "LEFT"
 	cu.align_y = "TOP"
 	o = bpy.data.objects.new(name, cu)
