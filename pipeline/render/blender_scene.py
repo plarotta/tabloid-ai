@@ -14,11 +14,12 @@ Writes `frame_0000.png` ... into `spec["frames_dir"]`, exactly
 `round(duration * fps)` of them, and nothing else. Encoding, the frame count
 check and every fallback live on the pipeline side.
 
-Two kinds. `figure`: the paper figure on a card in a lit set. With panel
+Three kinds. `figure`: the paper figure on a card in a lit set. With panel
 boxes it is the D50 tour (orient, then a move and a drifting hold per panel,
 the rest dimmed, an accent outline); without, a slow push-in on the whole
 figure. Timing constants are `render/camera.py`'s, so the two read alike.
 `chapter`: a paper's title card (D50) with the slab and number built in 3D.
+`opener`: the series title (D51) over its artwork, with the papers in 3D.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -605,7 +607,210 @@ def build_chapter(spec: dict) -> int:
 	return frames
 
 
-KINDS = {"figure": build_figure, "chapter": build_chapter}
+# --- the opener -----------------------------------------------------------------
+
+PAPERS = 170  # sheets in the swirl
+OPENER_FADE = 0.45  # seconds up from black, as `render/opener.py`
+
+
+def linear(ad) -> None:
+	if ad is None or ad.action is None:
+		return
+	for fc in fcurves(ad.action):
+		for kp in fc.keyframe_points:
+			kp.interpolation = "LINEAR"
+
+
+def build_opener(spec: dict) -> int:
+	"""The series opener (D51), with the artwork's storm of papers made real.
+
+	The generated artwork stays as the far backdrop, and in front of it a few
+	hundred sheets spiral out of a bright core, so the camera's push gives true
+	parallax instead of a zoom on a still. The title lands on the dark left the
+	way the Pillow opener's does: line by line, then the accent rule and kicker.
+	"""
+	sc = setup(spec)
+	pal = spec["palette"]
+	accent = spec["accent"]
+	fps, duration = spec["fps"], spec["duration"]
+	rx, ry = spec["width"], spec["height"]
+	fw, fh = CHAPTER_W, CHAPTER_W * ry / rx
+	left = -fw / 2
+	dist = fw * LENS_MM / SENSOR_MM
+	frames = max(round(duration * fps), 1)
+	sc.frame_start, sc.frame_end = 0, frames - 1
+	last = frames - 1
+	sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0, 0, 0, 1)
+
+	# The artwork, far back: covers the frame at its depth with room to push.
+	art_y = 4.0
+	if spec.get("artwork") and os.path.exists(spec["artwork"]):
+		aw, ah = spec.get("artwork_px", [16, 9])
+		cover = (dist + art_y) * SENSOR_MM / LENS_MM * 1.12
+		w, h = (
+			(cover, cover * ah / aw)
+			if aw / ah <= rx / ry
+			else (cover * ry / rx * aw / ah, cover * ry / rx)
+		)
+		w, h = max(w, cover), max(h, cover * ry / rx)
+		m = bpy.data.materials.new("artwork")
+		nt = m.node_tree
+		nt.nodes.clear()
+		tex = nt.nodes.new("ShaderNodeTexImage")
+		tex.image = bpy.data.images.load(os.path.abspath(spec["artwork"]))
+		em = nt.nodes.new("ShaderNodeEmission")
+		em.inputs["Strength"].default_value = 0.55
+		nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+		o = nt.nodes.new("ShaderNodeOutputMaterial")
+		nt.links.new(em.outputs[0], o.inputs["Surface"])
+		upright_plane("artwork", w, h, (fw * 0.12, art_y, 0), m)
+
+	# The core: where the papers come from, on the artwork's own bright point.
+	core = mathutils.Vector((fw * 0.26, 1.6, 0.02))
+	glow = bpy.data.lights.new("glow", "POINT")
+	glow.energy = 60
+	glow.color = lin(accent)[:3]
+	go = bpy.data.objects.new("glow", glow)
+	go.location = core
+	sc.collection.objects.link(go)
+
+	rng = random.Random(51)
+	sheet = principled("sheet", lin((236, 238, 245)), 0.45)
+	b = sheet.node_tree.nodes.get("Principled BSDF")
+	b.inputs["Emission Color"].default_value = lin((150, 170, 255))
+	b.inputs["Emission Strength"].default_value = 0.25
+	bpy.ops.mesh.primitive_plane_add(size=1)
+	proto = bpy.context.object
+	proto.scale = (0.085, 0.11, 1)
+	proto.data.materials.append(sheet)
+	papers = []
+	for i in range(PAPERS):
+		o = proto if i == 0 else proto.copy()
+		if i:
+			sc.collection.objects.link(o)
+		ang = rng.uniform(-math.pi * 0.85, math.pi * 0.85)  # mostly away from the type
+		toward = rng.uniform(0.0, 1.0)
+		r0 = rng.uniform(0.08, 1.9)
+		speed = rng.uniform(0.25, 0.75)
+		swirl = rng.uniform(0.25, 0.6)
+
+		def at(t, ang=ang, toward=toward, r0=r0, speed=speed, swirl=swirl):
+			r = r0 + speed * t
+			a = ang + swirl * t
+			return core + mathutils.Vector(
+				(math.cos(a) * r, -toward * r * 0.9, math.sin(a) * r * 0.62)
+			)
+
+		rot0 = [rng.uniform(-math.pi, math.pi) for _ in range(3)]
+		spin = [rng.uniform(-1.4, 1.4) for _ in range(3)]
+		for f, t in ((0, 0.0), (last, duration)):
+			o.location = at(t)
+			o.rotation_euler = [r + sp * t for r, sp in zip(rot0, spin, strict=True)]
+			o.keyframe_insert("location", frame=f)
+			o.keyframe_insert("rotation_euler", frame=f)
+		papers.append(o)
+
+	# The title: lit, extruded type on the dark left.
+	words = (spec.get("title") or "ML Papers of the Day").split()
+	cut = words.index("of") if "of" in words[1:] else max(len(words) // 2, 1)
+	lines = [" ".join(words[:cut]), " ".join(words[cut:])]
+	size = fh * 0.15
+	lead = size * 1.05
+	x0 = left + fw * 0.085  # the push widens the frame's left margin away
+	z_top = (lead * len(lines)) / 2 + fh * 0.05
+	type_objs = []
+	for i, line in enumerate(lines):
+		# Unlit, like every other piece of type in the set: lit type read grey.
+		m, alpha = fading(f"type_{i}", lin(pal["fg"]))
+		t = text(f"line_{i}", line, size, (x0, -0.02, z_top - i * lead), m, spec["fonts"]["bold"])
+		t0 = 0.35 + 0.3 * i
+		f0, f1 = min(round(t0 * fps), last), min(round((t0 + 0.35) * fps), last)
+		z = t.location.z
+		alpha.default_value = 0.0
+		alpha.keyframe_insert("default_value", frame=f0)
+		t.location.z = z - fh * 0.022
+		t.keyframe_insert("location", frame=f0)
+		alpha.default_value = 1.0
+		alpha.keyframe_insert("default_value", frame=max(f1, f0))
+		t.location.z = z
+		t.keyframe_insert("location", frame=max(f1, f0))
+		type_objs.append((t, m))
+
+	# The rule wipes in under the title, then the kicker.
+	rule_z = z_top - lead * len(lines) - fh * 0.03
+	rule_w = fw * 0.115
+	bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.pi / 2, 0, 0))
+	rule = bpy.context.object
+	rule.data.materials.append(emission("rule", lin(accent)))
+	fr0, fr1 = min(round(1.0 * fps), last), min(round(1.4 * fps), last)
+	for f, w in ((fr0, 0.0001), (max(fr1, fr0), rule_w)):
+		rule.scale = (w, fh * 0.0093, 1)
+		rule.location = (x0 + w / 2, -0.02, rule_z)
+		rule.keyframe_insert("scale", frame=f)
+		rule.keyframe_insert("location", frame=f)
+	kick_m = None
+	if spec.get("kicker"):
+		kick_m, kick_a = fading("kicker", lin(accent))
+		k = text(
+			"kicker",
+			spec["kicker"].upper(),
+			fh * 0.03,
+			(x0, -0.02, rule_z - fh * 0.04),
+			kick_m,
+			spec["fonts"]["bold"],
+		)
+		k.data.space_character = 1.4
+		kick_a.default_value = 0.0
+		kick_a.keyframe_insert("default_value", frame=fr0)
+		kick_a.default_value = 1.0
+		kick_a.keyframe_insert("default_value", frame=max(fr1, fr0))
+
+	key = bpy.data.lights.new("key", "AREA")
+	key.energy = 70
+	key.size = 3
+	lo = bpy.data.objects.new("key", key)
+	lo.location = (-0.6, -2.4, 1.6)
+	lo.rotation_euler = (math.radians(58), 0, math.radians(-12))
+	sc.collection.objects.link(lo)
+
+	cam, target = camera_rig(sc)
+	cam.data.dof.aperture_fstop = 5.6
+	target.location = (0, 0, 0)
+	for f, d, x in ((0, dist * 1.03, -0.02), (last, dist * 0.95, 0.05)):
+		cam.location = (x, -d, 0.03)
+		target.location = (x * 0.6, 0, 0)
+		cam.keyframe_insert("location", frame=f)
+		target.keyframe_insert("location", frame=f)
+
+	# Up from black: a sheet in front of the lens that fades out.
+	veil_m, veil_a = fading("veil", (0, 0, 0, 1))
+	bpy.ops.mesh.primitive_plane_add(size=1)
+	veil = bpy.context.object
+	veil.data.materials.append(veil_m)
+	veil.parent = cam
+	veil.location = (0, 0, -0.2)
+	veil.scale = (1, 1, 1)
+	fv = min(round(OPENER_FADE * fps), last)
+	veil_a.default_value = 1.0
+	veil_a.keyframe_insert("default_value", frame=0)
+	veil_a.default_value = 0.0
+	veil_a.keyframe_insert("default_value", frame=max(fv, 1) if last >= 1 else 0)
+
+	for o in papers:
+		linear(o.animation_data)
+	ease(cam.animation_data)
+	ease(target.animation_data)
+	for t, m in type_objs:
+		ease(t.animation_data)
+		ease(m.node_tree.animation_data)
+	ease(rule.animation_data)
+	if kick_m is not None:
+		ease(kick_m.node_tree.animation_data)
+	ease(veil_m.node_tree.animation_data)
+	return frames
+
+
+KINDS = {"figure": build_figure, "chapter": build_chapter, "opener": build_opener}
 
 
 def main() -> None:

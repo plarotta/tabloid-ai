@@ -32,7 +32,7 @@ from PIL import Image
 
 from . import camera
 from .panels import lettered_panels
-from .slides import BG, CARD, FG, SlideContext
+from .slides import BG, CARD, FG, SERIES_ACCENT, SlideContext
 
 log = logging.getLogger(__name__)
 
@@ -135,6 +135,38 @@ def chapter_spec(
 		"title": title,
 		"subtitle": ctx.eyebrow,
 		"accent": list(ctx.accent),
+		"palette": {"bg": list(BG), "fg": list(FG), "card": list(CARD), "muted": list(MUTED)},
+		"fonts": {k: _first(v) for k, v in _FONTS.items()},
+		"duration": duration,
+		"fps": fps,
+		"width": ctx.width,
+		"height": ctx.height,
+		"samples": samples,
+	}
+
+
+def opener_spec(
+	ctx: SlideContext,
+	title: str,
+	kicker: str,
+	artwork: Path,
+	duration: float,
+	fps: int,
+	samples: int,
+) -> dict:
+	"""The series opener (D51): the title over its artwork, papers in 3D."""
+	try:
+		with Image.open(artwork) as im:
+			art_px = list(im.size)
+	except Exception:
+		art_px = None
+	return {
+		"kind": "opener",
+		"title": title,
+		"kicker": kicker,
+		"artwork": str(Path(artwork).resolve()) if art_px else "",
+		"artwork_px": art_px or [16, 9],
+		"accent": list(SERIES_ACCENT),
 		"palette": {"bg": list(BG), "fg": list(FG), "card": list(CARD), "muted": list(MUTED)},
 		"fonts": {k: _first(v) for k, v in _FONTS.items()},
 		"duration": duration,

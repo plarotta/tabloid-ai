@@ -218,7 +218,23 @@ class RenderStage(Stage):
 			if revealing and cfg.opener and is_opener:
 				n = getattr(self, "_paper_count", 0)
 				kicker = f"{_NUMBER_WORDS.get(n, str(n))} new papers" if n else ""
-				opened = opener.render_opener(
+				opened = None
+				if cfg.visual_style == "blender" and cfg.blender_python:
+					opened = blender.render_clip(
+						blender.opener_spec(
+							ctx,
+							v.title or SERIES_NAME,
+							kicker,
+							opener.ARTWORK,
+							clip.duration_seconds + hold,
+							cfg.fps,
+							cfg.blender_samples,
+						),
+						cfg.blender_python,
+						out_dir / f"{i:03d}_{scene.id}.mp4",
+						timeout=cfg.blender_timeout_seconds,
+					)
+				opened = opened or opener.render_opener(
 					ctx,
 					v.title or SERIES_NAME,
 					kicker,

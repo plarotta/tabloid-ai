@@ -103,6 +103,14 @@ def _ctx_wrapper() -> SlideContext:
 	return SlideContext(width=320, height=180, paper_index=None)
 
 
+def test_the_opener_carries_its_artwork(tmp_path):
+	art = _figure(tmp_path / "art.png", w=640, h=360)
+	spec = blender.opener_spec(_ctx(), "ML Papers of the Day", "Three new papers", art, 3, 30, 16)
+	assert spec["kind"] == "opener" and spec["artwork_px"] == [640, 360]
+	missing = blender.opener_spec(_ctx(), "T", "", tmp_path / "none.png", 3, 30, 16)
+	assert missing["artwork"] == ""  # the papers and title still play on black
+
+
 # --- the interpreter -----------------------------------------------------------
 
 
@@ -194,6 +202,17 @@ def test_the_real_scene_renders_frame_exact(tmp_path):
 def test_the_real_chapter_card_renders_frame_exact(tmp_path):
 	ctx = SlideContext(width=160, height=90, paper_index=0, eyebrow="Paper 1 of 3")
 	spec = blender.chapter_spec(ctx, "Small models check their own proofs", 0.5, 10, 1)
+	out = blender.render_clip(spec, REAL, tmp_path / "c.mp4", timeout=900)
+	assert out is not None
+	assert _frames(out) == 5
+
+
+@pytest.mark.skipif(
+	not (REAL and HAS_FFMPEG), reason="set TABLOID_BLENDER_PYTHON to a Python with bpy"
+)
+def test_the_real_opener_renders_frame_exact(tmp_path):
+	art = _figure(tmp_path / "art.png", w=640, h=360)
+	spec = blender.opener_spec(_ctx(160, 90), "ML Papers of the Day", "Three", art, 0.5, 10, 1)
 	out = blender.render_clip(spec, REAL, tmp_path / "c.mp4", timeout=900)
 	assert out is not None
 	assert _frames(out) == 5
