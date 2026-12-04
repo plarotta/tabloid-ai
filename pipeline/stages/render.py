@@ -38,7 +38,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ..paths import REPO_ROOT, read_json, write_json
-from ..render import animate, camera, captions, editorial, opener, reveal
+from ..render import animate, blender, camera, captions, editorial, opener, reveal
 from ..render import backdrop as backdrops
 from ..render.captions import Cue
 from ..render.slides import BG as SLIDE_BG
@@ -230,6 +230,15 @@ class RenderStage(Stage):
 				if opened is not None:
 					slides.append(Slide(opened, v.type, scene.narration, animated=True))
 					continue
+			# Blender draws the figure scenes it can; anything it declines falls
+			# through to the classic tour, reveal or still below.
+			if revealing and cfg.visual_style == "blender" and v.type == "figure":
+				drawn = self._blender_figure(
+					v, ctx, clip.duration_seconds + hold, out_dir, i, scene.id
+				)
+				if drawn is not None:
+					slides.append(Slide(drawn, v.type, scene.narration, animated=True))
+					continue
 			# A figure the script pointed at a panel of gets the camera (D50).
 			if revealing and cfg.figure_tour and v.type == "figure" and v.focus:
 				toured = self._tour(v, ctx, clip.duration_seconds + hold, out_dir, i, scene.id)
@@ -279,6 +288,34 @@ class RenderStage(Stage):
 			out_dir / f"{i:03d}_{sid}.mp4",
 			fps=self.config.render.fps,
 			timeout=self.config.render.animate_timeout_seconds,
+		)
+
+	def _blender_figure(
+		self, visual, ctx: SlideContext, duration: float, out_dir: Path, i: int, sid: str
+	):
+		cfg = self.config.render
+		if not (visual.figure_file and ctx.figures_dir and cfg.blender_python):
+			return None
+		path = ctx.figures_dir / Path(visual.figure_file).name
+		num = "".join(c for c in Path(visual.figure_file).stem if c.isdigit()).lstrip("0") or "?"
+		spec = blender.figure_spec(
+			ctx,
+			path,
+			camera.caption_for(ctx.figures_dir, visual.figure_file),
+			list(visual.focus),
+			visual.title or "",
+			f"Figure {num}, arXiv:{ctx.arxiv_id}" if ctx.arxiv_id else f"Figure {num}",
+			duration,
+			cfg.fps,
+			cfg.blender_samples,
+		)
+		if spec is None:
+			return None
+		return blender.render_clip(
+			spec,
+			cfg.blender_python,
+			out_dir / f"{i:03d}_{sid}.mp4",
+			timeout=cfg.blender_timeout_seconds,
 		)
 
 	def _backdrop_for(self, visual, ctx: SlideContext) -> Path | None:

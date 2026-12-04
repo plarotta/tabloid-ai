@@ -178,7 +178,7 @@ class TTSConfig(StrictModel):
 class RenderConfig(StrictModel):
 	# Old config files retain their established rendering. The shipped config
 	# opts into editorial: timed builds without Manim, captions, or camera zooms.
-	visual_style: Literal["classic", "editorial"] = "classic"
+	visual_style: Literal["classic", "editorial", "blender"] = "classic"
 	width: int = 1920
 	height: int = 1080
 	fps: int = 30
@@ -221,6 +221,14 @@ class RenderConfig(StrictModel):
 	# Per clip. A template takes ~3s at 1080p30; this is the point at which a
 	# scene is not worth waiting for and the still is used instead.
 	animate_timeout_seconds: int = 120
+	# `visual_style: blender` - classic, plus the scenes Blender can draw (figures
+	# so far), each falling back to its classic clip or still. Needs a GPU box in
+	# practice. `blender_python` is a Python that can `import bpy` (the bpy wheel
+	# needs 3.13) or a `blender` binary; empty or missing means classic.
+	blender_python: str = ""
+	blender_samples: int = 16
+	# Per clip, including the shader compile (~8s on a 3090).
+	blender_timeout_seconds: int = 600
 	# A generated image behind the title cards (D39). Needs OPENAI_API_KEY and the
 	# `openai` extra; without either, or on any failure, the flat card is drawn.
 	# Cached per run by prompt hash, so only the first render of a run pays.

@@ -211,6 +211,12 @@ render:
   # kept as an opt-in. It draws only two_bar, split and count_up; any other
   # template falls back to its static callout there (D48).
   visual_style: classic
+  # `blender` = classic plus Blender-drawn figure scenes, each falling back to
+  # its classic clip. Needs a GPU box and a Python that can `import bpy`
+  # (bpy 5.3 needs Python 3.13) or a `blender` binary, named here.
+  blender_python: ""
+  blender_samples: 16
+  blender_timeout_seconds: 600
   width: 1920
   height: 1080
   fps: 30
