@@ -4,6 +4,9 @@
 set -u
 export DEBIAN_FRONTEND=noninteractive
 T0=$(date +%s)
+exec > >(tee -a /tmp/pod.log) 2>&1
+# Optional upload: PUT_A1 / PUT_B1 / PUT_TRANS / PUT_LOG are presigned PUT URLs (no keys on the pod).
+up() { v="PUT_$(echo "$1" | tr a-z A-Z)"; u="${!v:-}"; [ -n "$u" ] && curl -sS -X PUT -T "/out/$1.mp4" "$u" && echo "uploaded $1"; }
 apt-get update -qq && apt-get install -y -qq git ffmpeg curl libegl1 libgl1 libxrender1 libxi6 \
   libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libx11-6 fonts-inter >/dev/null
 curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1; export PATH="$HOME/.local/bin:$PATH"
@@ -16,9 +19,12 @@ for s in a1 b1; do
   T1=$(date +%s)
   /bl/bin/python $s.py --out /out/$s.mp4 --samples 16 2>&1 | grep -v -E "^Fra:|Saved:|Rendering|Compiling|EGL" | tail -5
   echo "=== $s took $(( $(date +%s) - T1 ))s"
+  up $s
 done
 /bl/bin/python trans.py --out /out/trans.mp4 --samples 16 --title1 "Lumine 2" --sub1 "an open model plays a whole game on its own" \
   --title2 "Taught Alike, Graded Alike" --sub2 "whose mistakes do models share?" 2>&1 | tail -2
+up trans
 rm -rf /out/*_frames; ls -la /out
 echo "=== PILOT DONE after $(( $(date +%s) - T0 ))s"
+[ -n "${PUT_LOG:-}" ] && curl -sS -X PUT -T /tmp/pod.log "$PUT_LOG"
 cd /out && /bl/bin/python -m http.server 8000
