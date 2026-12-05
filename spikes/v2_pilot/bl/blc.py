@@ -247,7 +247,7 @@ def render(a, duration):
                               else os.path.join(a.out + "_frames", f"{fr:05d}.png"))
         bpy.ops.render.render(write_still=True)
     if not a.frames:
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(FPS), "-i",
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-framerate", str(FPS), "-i",
                         os.path.join(a.out + "_frames", "%05d.png"), "-c:v", "libx264", "-pix_fmt",
                         "yuv420p", "-crf", "16", a.out], check=True)
         print("wrote", a.out, n, "frames")
