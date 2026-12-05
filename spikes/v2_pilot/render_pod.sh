@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Renders the v2 pilot's three Blender shots on a rented GPU and serves them on
+# port 8000 for download. The pod keeps serving afterwards: delete it.
+set -u
+export DEBIAN_FRONTEND=noninteractive
+T0=$(date +%s)
+apt-get update -qq && apt-get install -y -qq git ffmpeg curl libegl1 libgl1 libxrender1 libxi6 \
+  libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libx11-6 fonts-inter >/dev/null
+curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1; export PATH="$HOME/.local/bin:$PATH"
+uv venv -q --python 3.13 /bl && VIRTUAL_ENV=/bl uv pip install -q bpy==5.3.0
+git clone -q -b "${BRANCH:-claude/project-thread-6zi24y}" https://github.com/plarotta/tabloid-ai /r
+cd /r/spikes/v2_pilot/bl && mkdir -p /out
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
+echo "=== setup took $(( $(date +%s) - T0 ))s"
+for s in a1 b1; do
+  T1=$(date +%s)
+  /bl/bin/python $s.py --out /out/$s.mp4 --samples 16 2>&1 | grep -v -E "^Fra:|Saved:|Rendering|Compiling|EGL" | tail -5
+  echo "=== $s took $(( $(date +%s) - T1 ))s"
+done
+/bl/bin/python trans.py --out /out/trans.mp4 --samples 16 --title1 "Lumine 2" --sub1 "an open model plays a whole game on its own" \
+  --title2 "Taught Alike, Graded Alike" --sub2 "whose mistakes do models share?" 2>&1 | tail -2
+rm -rf /out/*_frames; ls -la /out
+echo "=== PILOT DONE after $(( $(date +%s) - T0 ))s"
+cd /out && python3 -m http.server 8000

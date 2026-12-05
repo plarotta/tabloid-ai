@@ -1,0 +1,324 @@
+{
+ "A1": {
+  "duration": 14.472,
+  "anchors": [
+   {
+    "word": "23.7",
+    "t": 6.316
+   },
+   {
+    "word": "out",
+    "t": 10.565
+   },
+   {
+    "word": "running the game",
+    "t": 13.351
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/A1_0.mp3",
+    "start": 0,
+    "duration": 14.471837
+   }
+  ]
+ },
+ "A2": {
+  "duration": 12.565,
+  "anchors": [
+   {
+    "word": "hours",
+    "t": 0.94
+   },
+   {
+    "word": "day",
+    "t": 3.785
+   },
+   {
+    "word": "more",
+    "t": 8.998
+   },
+   {
+    "word": "remembering",
+    "t": 10.019
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/A2_0.mp3",
+    "start": 0,
+    "duration": 12.564898
+   }
+  ]
+ },
+ "A3": {
+  "duration": 52.529,
+  "anchors": [
+   {
+    "word": "window",
+    "t": 2.252
+   },
+   {
+    "word": "double-hung window",
+    "t": 6.293
+   },
+   {
+    "word": "five screenshots a second",
+    "t": 11.681
+   },
+   {
+    "word": "grows",
+    "t": 15.768
+   },
+   {
+    "word": "think",
+    "t": 18.055
+   },
+   {
+    "word": "up",
+    "t": 26.646
+   },
+   {
+    "word": "wiped at once",
+    "t": 29.456
+   },
+   {
+    "word": "sawtooth",
+    "t": 32.436
+   },
+   {
+    "word": "fifteen",
+    "t": 35.28
+   },
+   {
+    "word": "slides out",
+    "t": 38.473
+   },
+   {
+    "word": "minutes of plans",
+    "t": 41.049
+   },
+   {
+    "word": "seconds of footage",
+    "t": 42.93
+   },
+   {
+    "word": "rewinds",
+    "t": 45.624
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/A3_0.mp3",
+    "start": 0,
+    "duration": 7.967347
+   },
+   {
+    "audio": "audio/A3_1.mp3",
+    "start": 8.767,
+    "duration": 22.099592
+   },
+   {
+    "audio": "audio/A3_2.mp3",
+    "start": 31.867,
+    "duration": 7.758367
+   },
+   {
+    "audio": "audio/A3_3.mp3",
+    "start": 40.225,
+    "duration": 12.303673
+   }
+  ]
+ },
+ "A4": {
+  "duration": 8.02,
+  "anchors": [
+   {
+    "word": "43 quests",
+    "t": 1.033
+   },
+   {
+    "word": "27 hours",
+    "t": 5.433
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/A4_0.mp3",
+    "start": 0,
+    "duration": 8.019592
+   }
+  ]
+ },
+ "A5": {
+  "duration": 9.456,
+  "anchors": [
+   {
+    "word": "been",
+    "t": 5.689
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/A5_0.mp3",
+    "start": 0,
+    "duration": 9.456327
+   }
+  ]
+ },
+ "B1": {
+  "duration": 21.346,
+  "anchors": [
+   {
+    "word": "48 bits",
+    "t": 6.583
+   },
+   {
+    "word": "56",
+    "t": 9.961
+   },
+   {
+    "word": "48",
+    "t": 12.678
+   },
+   {
+    "word": "63 times out of 63",
+    "t": 19.105
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/B1_0.mp3",
+    "start": 0,
+    "duration": 13.740408
+   },
+   {
+    "audio": "audio/B1_1.mp3",
+    "start": 14.24,
+    "duration": 7.105306
+   }
+  ]
+ },
+ "B2": {
+  "duration": 11.18,
+  "anchors": [
+   {
+    "word": "think alike",
+    "t": 3.587
+   },
+   {
+    "word": "checks another",
+    "t": 7.024
+   },
+   {
+    "word": "really is",
+    "t": 10.205
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/B2_0.mp3",
+    "start": 0,
+    "duration": 11.180408
+   }
+  ]
+ },
+ "B3": {
+  "duration": 33.922,
+  "anchors": [
+   {
+    "word": "agree",
+    "t": 3.228
+   },
+   {
+    "word": "disagrees",
+    "t": 4.865
+   },
+   {
+    "word": "improve",
+    "t": 8.228
+   },
+   {
+    "word": "wash out",
+    "t": 11.119
+   },
+   {
+    "word": "same question",
+    "t": 15.24
+   },
+   {
+    "word": "key",
+    "t": 21.691
+   },
+   {
+    "word": "teachers",
+    "t": 23.862
+   },
+   {
+    "word": "graders",
+    "t": 28.483
+   },
+   {
+    "word": "eleven",
+    "t": 32.245
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/B3_0.mp3",
+    "start": 0,
+    "duration": 6.164898
+   },
+   {
+    "audio": "audio/B3_1.mp3",
+    "start": 6.765,
+    "duration": 10.527347
+   },
+   {
+    "audio": "audio/B3_2.mp3",
+    "start": 18.092,
+    "duration": 15.830204
+   }
+  ]
+ },
+ "B4": {
+  "duration": 12.722,
+  "anchors": [
+   {
+    "word": "0.57",
+    "t": 5.213
+   },
+   {
+    "word": "0.50",
+    "t": 8.522
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/B4_0.mp3",
+    "start": 0,
+    "duration": 12.721633
+   }
+  ]
+ },
+ "B5": {
+  "duration": 10.945,
+  "anchors": [
+   {
+    "word": "small",
+    "t": 2.194
+   },
+   {
+    "word": "older and newer models",
+    "t": 8.139
+   }
+  ],
+  "chunks": [
+   {
+    "audio": "audio/B5_0.mp3",
+    "start": 0,
+    "duration": 10.945306
+   }
+  ]
+ }
+}
