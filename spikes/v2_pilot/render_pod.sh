@@ -21,4 +21,4 @@ done
   --title2 "Taught Alike, Graded Alike" --sub2 "whose mistakes do models share?" 2>&1 | tail -2
 rm -rf /out/*_frames; ls -la /out
 echo "=== PILOT DONE after $(( $(date +%s) - T0 ))s"
-cd /out && python3 -m http.server 8000
+cd /out && /bl/bin/python -m http.server 8000
