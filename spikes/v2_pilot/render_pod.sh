@@ -14,6 +14,14 @@ uv venv -q --python 3.13 /bl && VIRTUAL_ENV=/bl uv pip install -q bpy==5.3.0
 git clone -q -b "${BRANCH:-claude/project-thread-6zi24y}" https://github.com/plarotta/tabloid-ai /r
 cd /r/spikes/v2_pilot/bl && mkdir -p /out
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
+echo "=== EGL/Vulkan libs from the driver:"; ls /usr/lib/x86_64-linux-gnu/ | grep -E "EGL_nvidia|GLX_nvidia|nvidia-glcore|nvidia-eglcore" | head
+ls /usr/share/glvnd/egl_vendor.d/ /etc/vulkan/icd.d/ /usr/share/vulkan/icd.d/ 2>&1 | head
+if ls /usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.0 >/dev/null 2>&1 && [ ! -e /usr/share/glvnd/egl_vendor.d/10_nvidia.json ]; then
+  mkdir -p /usr/share/glvnd/egl_vendor.d
+  echo '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+  echo "wrote nvidia EGL vendor file"
+fi
+/bl/bin/python -c "import bpy,gpu; bpy.ops.render.render(); print('GPU renderer:', gpu.platform.renderer_get(), gpu.platform.backend_type_get())" 2>&1 | grep -E "GPU renderer|Error" | head -3
 echo "=== setup took $(( $(date +%s) - T0 ))s"
 for s in a1 b1; do
   T1=$(date +%s)
